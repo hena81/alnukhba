@@ -1,0 +1,306 @@
+{# FILE: templates/trainer/_courses_cards_section.html #}
+{# قسم عرض دورات المدرب — Workspace Editorial: شريط تمييز، تباين نوعي، حركة هادفة. #}
+<style>
+/* Design tokens — Workspace Editorial */
+.trainer-my-courses-section {
+  --mycourses-accent: #0f172a;
+  --mycourses-accent-soft: rgba(15, 23, 42, 0.08);
+  --mycourses-border: #e2e8f0;
+  --mycourses-card-bg: #ffffff;
+  --mycourses-radius: 0.75rem;
+  --mycourses-radius-lg: 1rem;
+  --mycourses-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --mycourses-shadow-hover: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+  --mycourses-transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+[data-theme="dark"] .trainer-my-courses-section,
+.dark .trainer-my-courses-section {
+  --mycourses-accent: #94a3b8;
+  --mycourses-accent-soft: rgba(148, 163, 184, 0.12);
+  --mycourses-border: #334155;
+  --mycourses-card-bg: #1e293b;
+}
+
+/* Section header */
+.trainer-my-courses-section .trainer-my-courses-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.trainer-my-courses-section .trainer-my-courses-head-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--mycourses-radius);
+  background: var(--mycourses-accent-soft);
+  border: 1px solid var(--mycourses-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--mycourses-accent);
+}
+.trainer-my-courses-section .trainer-my-courses-head-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.trainer-my-courses-section .trainer-my-courses-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  margin: 0 0 0.25rem 0;
+  line-height: 1.3;
+}
+[data-theme="dark"] .trainer-my-courses-section .trainer-my-courses-title,
+.dark .trainer-my-courses-section .trainer-my-courses-title {
+  color: #f8fafc;
+}
+.trainer-my-courses-section .trainer-my-courses-desc {
+  font-size: 0.875rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.5;
+}
+[data-theme="dark"] .trainer-my-courses-section .trainer-my-courses-desc,
+.dark .trainer-my-courses-section .trainer-my-courses-desc {
+  color: #94a3b8;
+}
+
+/* Filter bar — differentiation anchor: vertical strip on inline-end */
+.trainer-courses-enhanced {
+  --card-transition: transform var(--mycourses-transition), box-shadow var(--mycourses-transition), border-color var(--mycourses-transition);
+}
+.trainer-courses-enhanced .filter-bar {
+  background: var(--mycourses-card-bg);
+  border: 1px solid var(--mycourses-border);
+  border-radius: var(--mycourses-radius-lg);
+  box-shadow: var(--mycourses-shadow);
+  transition: box-shadow var(--mycourses-transition);
+  position: relative;
+  overflow: hidden;
+}
+.trainer-courses-enhanced .filter-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--mycourses-accent) 0%, #475569 100%);
+  border-radius: 0 var(--mycourses-radius-lg) var(--mycourses-radius-lg) 0;
+}
+[data-theme="dark"] .trainer-courses-enhanced .filter-bar::before,
+.dark .trainer-courses-enhanced .filter-bar::before {
+  background: linear-gradient(180deg, #e2e8f0 0%, #64748b 100%);
+}
+.trainer-courses-enhanced .filter-bar:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+.trainer-courses-enhanced .filter-input {
+  background: var(--mycourses-card-bg);
+  border: 1px solid var(--mycourses-border);
+  border-radius: 0.5rem;
+  transition: border-color var(--mycourses-transition), box-shadow var(--mycourses-transition);
+}
+.trainer-courses-enhanced .filter-input:focus {
+  outline: none;
+  border-color: var(--mycourses-accent);
+  box-shadow: 0 0 0 3px var(--mycourses-accent-soft);
+}
+
+/* Course card — strip on hover (inline-end for RTL) */
+.trainer-courses-enhanced .course-card-enhanced {
+  background: var(--mycourses-card-bg);
+  border: 1px solid var(--mycourses-border);
+  border-radius: var(--mycourses-radius-lg);
+  transition: var(--card-transition);
+  position: relative;
+  overflow: hidden;
+}
+.trainer-courses-enhanced .course-card-enhanced::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--mycourses-accent) 0%, #475569 100%);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform var(--mycourses-transition);
+  border-radius: var(--mycourses-radius-lg) 0 0 var(--mycourses-radius-lg);
+}
+[data-theme="dark"] .trainer-courses-enhanced .course-card-enhanced::before,
+.dark .trainer-courses-enhanced .course-card-enhanced::before {
+  background: linear-gradient(180deg, #e2e8f0 0%, #64748b 100%);
+}
+.trainer-courses-enhanced .course-card-enhanced:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--mycourses-shadow-hover);
+  border-color: #cbd5e1;
+}
+[data-theme="dark"] .trainer-courses-enhanced .course-card-enhanced:hover,
+.dark .trainer-courses-enhanced .course-card-enhanced:hover {
+  border-color: #475569;
+}
+.trainer-courses-enhanced .course-card-enhanced:hover::before {
+  transform: scaleY(1);
+}
+.trainer-courses-enhanced .course-thumbnail {
+  position: relative;
+  overflow: hidden;
+}
+.trainer-courses-enhanced .course-thumbnail img {
+  transition: transform 0.4s ease;
+}
+.trainer-courses-enhanced .course-card-enhanced:hover .course-thumbnail img {
+  transform: scale(1.05);
+}
+.trainer-courses-enhanced .status-badge {
+  backdrop-filter: blur(8px);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+.trainer-courses-enhanced .progress-bar-container {
+  background: var(--mycourses-accent-soft);
+  border-radius: 9999px;
+  overflow: hidden;
+  height: 6px;
+}
+.trainer-courses-enhanced .progress-bar-fill {
+  background: linear-gradient(90deg, var(--mycourses-accent) 0%, #475569 100%);
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.6s ease;
+}
+[data-theme="dark"] .trainer-courses-enhanced .progress-bar-fill,
+.dark .trainer-courses-enhanced .progress-bar-fill {
+  background: linear-gradient(90deg, #e2e8f0 0%, #94a3b8 100%);
+}
+.trainer-courses-enhanced .action-btn {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  font-weight: 500;
+}
+.trainer-courses-enhanced .action-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.trainer-courses-enhanced .action-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+.trainer-courses-enhanced .skeleton-card {
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.trainer-courses-enhanced .empty-state {
+  background: var(--mycourses-accent-soft);
+  border: 2px dashed var(--mycourses-border);
+  border-radius: var(--mycourses-radius-lg);
+}
+.trainer-courses-enhanced .load-more-btn {
+  transition: transform var(--mycourses-transition), box-shadow var(--mycourses-transition), background-color var(--mycourses-transition), color var(--mycourses-transition);
+}
+.trainer-courses-enhanced .load-more-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+.trainer-courses-enhanced .load-more-btn:active {
+  transform: translateY(0);
+}
+@media (max-width: 640px) {
+  .trainer-courses-enhanced .filter-bar .flex-wrap {
+    gap: 0.75rem;
+  }
+  .trainer-courses-enhanced .course-card-enhanced:hover {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trainer-courses-enhanced .course-card-enhanced,
+  .trainer-courses-enhanced .course-card-enhanced::before,
+  .trainer-courses-enhanced .filter-input,
+  .trainer-courses-enhanced .action-btn,
+  .trainer-courses-enhanced .load-more-btn {
+    transition-duration: 0.01ms;
+  }
+  .trainer-courses-enhanced .course-card-enhanced:hover .course-thumbnail img {
+    transform: none;
+  }
+}
+</style>
+<div id="trainer-courses-root" class="trainer-courses-enhanced space-y-4 sm:space-y-6" aria-label="دوراتي" data-csrf="{{ csrf_token }}" data-detail-url="{{ url_for('api_trainer_course_detail', course_id=0) | replace('/0/detail', '') }}" data-status-url="{{ url_for('api_trainer_course_status', course_id=0) | replace('/0/status', '') }}" data-duplicate-url="{{ url_for('api_trainer_course_duplicate', course_id=0) | replace('/0/duplicate', '') }}" data-delete-url="{{ url_for('api_trainer_course_delete', course_id=0) | replace('/0', '') }}">
+	<!-- حالة التحميل -->
+	<div id="courses-loading" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5" aria-live="polite" aria-busy="true" role="status" aria-label="جاري تحميل الدورات">
+		{% for _ in range(8) %}
+		<div class="skeleton-card rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-600 overflow-hidden bg-white dark:bg-slate-800">
+			<div class="h-36 sm:h-40 bg-gradient-to-br from-slate-200 to-slate-100 dark:from-slate-700 dark:to-slate-600"></div>
+			<div class="p-4 sm:p-5 space-y-3">
+				<div class="h-4 sm:h-5 bg-slate-200 dark:bg-slate-600 rounded-lg w-3/4"></div>
+				<div class="h-3 sm:h-4 bg-slate-100 dark:bg-slate-700 rounded-lg w-1/2"></div>
+				<div class="h-3 bg-slate-100 dark:bg-slate-700 rounded-lg w-full"></div>
+				<div class="h-3 bg-slate-100 dark:bg-slate-700 rounded-lg w-2/3"></div>
+			</div>
+		</div>
+		{% endfor %}
+	</div>
+
+	<!-- شبكة الكروت -->
+	<div id="courses-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5" role="list" aria-label="قائمة الدورات"></div>
+
+	<!-- حالة عدم وجود نتائج -->
+	<div id="courses-empty" class="hidden empty-state text-center py-12 sm:py-16 px-4" role="status" aria-label="لا توجد نتائج">
+		<div class="empty-state-icon w-16 h-16 sm:w-20 sm:h-20 mx-auto flex items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-700/50 text-slate-400 dark:text-slate-500 mb-4 sm:mb-6">
+			<svg viewBox="0 0 200 140" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
+				<rect x="20" y="30" width="100" height="70" rx="8" stroke="currentColor" stroke-opacity="0.2" stroke-width="2"/>
+				<rect x="80" y="50" width="100" height="70" rx="8" stroke="currentColor" stroke-opacity="0.15" stroke-width="2"/>
+				<path d="M50 65 L80 65 M50 75 L75 75 M50 85 L70 85" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.5" stroke-linecap="round"/>
+			</svg>
+		</div>
+		<h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-200 mb-2">لا توجد دورات تطابق البحث</h3>
+		<p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 mb-6 max-w-sm mx-auto">غيّر معايير البحث أو الفلاتر ثم أعد المحاولة.</p>
+		<button type="button" id="courses-clear-and-refresh" class="load-more-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold hover:bg-slate-800 dark:hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 transition-colors active:scale-[0.98]" aria-label="عرض جميع الدورات">عرض الكل</button>
+	</div>
+
+	<!-- تحميل المزيد -->
+	<div id="courses-load-more-wrap" class="hidden text-center py-6 sm:py-8">
+		<button type="button" id="courses-load-more" class="load-more-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-6 sm:px-8 py-3 rounded-xl border-2 border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100 text-sm font-semibold hover:bg-slate-900 hover:text-white dark:hover:bg-slate-100 dark:hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 transition-colors w-full sm:w-auto" aria-label="تحميل المزيد من الدورات">
+			<svg class="w-5 h-5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
+			تحميل المزيد
+		</button>
+	</div>
+
+	<!-- عداد النتائج -->
+	<p id="courses-meta" class="text-sm text-slate-500 dark:text-slate-400" aria-live="polite"></p>
+</div>
+
+<!-- Modal تفاصيل الدورة -->
+<div id="modal-course-detail" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-course-detail-title" aria-describedby="modal-course-detail-body">
+	<div class="absolute inset-0 bg-black/50 backdrop-blur-sm" data-dismiss="modal-course-detail" aria-hidden="true"></div>
+	<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] sm:w-full max-w-2xl max-h-[85vh] sm:max-h-[90vh] overflow-auto bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl shadow-xl border border-slate-200 dark:border-slate-600 mx-4">
+		<div class="p-4 sm:p-6">
+			<h2 id="modal-course-detail-title" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-4 tracking-tight">تفاصيل الدورة</h2>
+			<div id="modal-course-detail-body" class="prose prose-slate dark:prose-invert prose-sm sm:prose-base max-w-none text-slate-700 dark:text-slate-300"></div>
+			<div class="mt-6 flex flex-col-reverse sm:flex-row flex-wrap gap-3">
+				<button type="button" id="modal-course-detail-edit" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold hover:bg-slate-800 dark:hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 dark:focus:ring-offset-slate-800 transition-colors active:scale-[0.98]">تعديل</button>
+				<button type="button" class="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 dark:focus:ring-offset-slate-800 transition-colors" data-dismiss="modal-course-detail">إغلاق</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Modal تأكيد الحذف -->
+<div id="modal-course-delete" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-course-delete-title" aria-describedby="modal-course-delete-desc">
+	<div class="absolute inset-0 bg-black/50 backdrop-blur-sm" data-dismiss="modal-course-delete" aria-hidden="true"></div>
+	<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] sm:w-full max-w-md bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl shadow-xl border border-slate-200 dark:border-slate-600 p-4 sm:p-6 mx-4">
+		<h2 id="modal-course-delete-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-2 tracking-tight">تأكيد الحذف</h2>
+		<p id="modal-course-delete-desc" class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-5">هل أنت متأكد من حذف هذه الدورة؟ لا يمكن التراجع عن هذا الإجراء.</p>
+		<div class="flex flex-col-reverse sm:flex-row flex-wrap gap-3 justify-end">
+			<button type="button" id="modal-course-delete-confirm" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-slate-800 transition-colors active:scale-[0.98]">حذف</button>
+			<button type="button" class="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 dark:focus:ring-offset-slate-800 transition-colors" data-dismiss="modal-course-delete">إلغاء</button>
+		</div>
+	</div>
+</div>

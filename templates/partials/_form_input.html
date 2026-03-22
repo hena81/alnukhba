@@ -1,0 +1,27 @@
+{# FILE: templates/partials/_form_input.html #}
+{# MIGRATED: Reusable form input. theme-input, label, optional error. #}
+{# Usage: {% include 'partials/_form_input.html' with id='email', name='email', type='email', label='البريد', required=true, value=request.form.email %} #}
+<div class="space-y-1">
+  <label for="{{ id }}" class="theme-label block text-sm font-semibold">
+    {{ label }}{% if required %><span class="theme-input-error" aria-hidden="true">*</span>{% endif %}
+  </label>
+  <input type="{{ type|default('text') }}"
+         id="{{ id }}"
+         name="{{ name|default(id) }}"
+         {% if required %}required{% endif %}
+         {% if value is defined and value %}value="{{ value }}"{% endif %}
+         {% if placeholder is defined %}placeholder="{{ placeholder }}"{% endif %}
+         {% if minlength is defined %}minlength="{{ minlength }}"{% endif %}
+         {% if maxlength is defined %}maxlength="{{ maxlength }}"{% endif %}
+         {% if dir is defined %}dir="{{ dir }}"{% endif %}
+         {% if autocomplete is defined %}autocomplete="{{ autocomplete }}"{% endif %}
+         class="theme-input w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-[var(--bg)] disabled:opacity-70 disabled:cursor-not-allowed"
+         aria-invalid="{{ 'true' if error else 'false' }}"
+         aria-describedby="{% if hint is defined and hint %}{{ id }}-hint{% endif %}{% if error is defined and error %} {{ id }}-error{% endif %}">
+  {% if hint is defined and hint %}
+    <p id="{{ id }}-hint" class="theme-hint text-xs">{{ hint }}</p>
+  {% endif %}
+  {% if error is defined and error %}
+    <p id="{{ id }}-error" class="theme-input-error text-xs" role="alert">{{ error }}</p>
+  {% endif %}
+</div>

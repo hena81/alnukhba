@@ -1,0 +1,70 @@
+{# FILE: templates/base.html #}
+{# MIGRATED: design tokens, theme.css, dark-mode from localStorage, Tailwind extend. #}
+<!DOCTYPE html>
+<html dir="rtl" lang="ar" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="عالم النخبة للتطوير والتدريب - مركز تدريب متخصص">
+    <meta name="theme-color" content="#0f172a">
+    <title>{% block title %}عالم النخبة للتطوير والتدريب{% endblock %}</title>
+    <!-- Tailwind CSS Play CDN (align with tailwind.config.js if switching to build) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0f172a',
+                        'primary-start': '#4F46E5', /* Indigo 600 */
+                        'primary-end': '#0EA5E9',   /* Sky 500 */
+                        accent: '#d4af37',
+                        accentLight: '#f0d78c',
+                    },
+                    fontFamily: {
+                        arabic: ['Tajawal', 'Cairo', 'sans-serif'],
+                        sans: ['Poppins', 'Inter', 'Tajawal', 'Cairo', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+    <!-- Design tokens & theme (Modern Minimal) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <!-- Google Fonts: Tajawal (Arabic) + Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: var(--font-arabic, 'Tajawal'), Cairo, sans-serif; line-height: 1.5; }
+        :root { --font-arabic: 'Tajawal', 'Cairo', sans-serif; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="font-arabic theme-page antialiased min-h-screen">
+    <!-- Dark mode: init from localStorage before paint (ui_theme.js sets data-theme) -->
+    <script>
+        (function(){var t=localStorage.getItem('elite-training-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);})();
+    </script>
+    {% block theme_toggle %}
+    <button type="button" id="theme-toggle" class="theme-toggle theme-toggle-btn fixed bottom-4 left-4 z-50 p-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-[var(--bg)]" role="switch" aria-label="تفعيل الوضع الداكن" aria-checked="false" tabindex="0">
+      <span class="theme-icon-dark inline" aria-hidden="true">🌙</span>
+      <span class="theme-icon-light hidden" aria-hidden="true">☀️</span>
+    </button>
+    {% endblock %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="fixed top-24 left-4 right-4 z-[100] max-w-md mx-auto space-y-2" role="alert" aria-live="polite">
+                {% for cat, msg in messages %}
+                    <div class="p-3 rounded-xl text-sm shadow-lg {% if cat == 'error' %}theme-flash-error{% elif cat == 'success' %}theme-flash-success{% else %}theme-flash-info{% endif %}">{{ msg }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ui_theme.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,38 @@
+{# FILE: templates/trainer/calendar.html #}
+{% extends "base.html" %}
+{% block title %}تقويم الدورات — لوحة المدرب{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<style>
+  .fc-event-other-trainer { opacity: 0.75; border-style: dashed !important; cursor: default; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 pt-8 pb-12">
+    <div class="container mx-auto px-4">
+        <div class="flex items-center justify-between mb-6">
+            <h1 class="text-2xl font-bold text-primary">تقويم الدورات والجلسات</h1>
+            <a href="{{ url_for('trainer_dashboard') }}" class="text-slate-600 hover:text-primary text-sm">← لوحة المدرب</a>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <div id="calendar" class="min-h-[400px]"></div>
+        </div>
+        <p id="calendar-toast" class="mt-2 text-sm text-green-600 hidden" role="status"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/ar.global.min.js"></script>
+<script>
+window.TRAINER_CALENDAR_CONFIG = {
+  eventsUrl: "{{ url_for('trainer_courses.trainer_api_events') }}",
+  moveUrlBase: "{{ url_for('trainer_courses.trainer_session_move', session_id=0) }}".replace("/0/move", ""),
+  csrfToken: "{{ csrf_token }}"
+};
+</script>
+<script src="{{ url_for('static', filename='js/trainer_calendar.js') }}"></script>
+{% endblock %}

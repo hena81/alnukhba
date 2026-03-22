@@ -1,0 +1,140 @@
+{# FILE: templates/admin/reports_rooms_attendance.html #}
+{% extends "base.html" %}
+{% block title %}استخدام القاعات والحضور — لوحة الإدارة{% endblock %}
+
+{% block content %}
+<main class="min-h-screen bg-slate-50 dark:bg-slate-950 pt-6 pb-12" role="main">
+  <div class="container mx-auto px-4">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-primary dark:text-white">استخدام القاعات وتقرير الحضور</h1>
+        <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">تقويم الأشغال، جدول الجلسات، الحضور، والتنبيهات</p>
+      </div>
+      <a href="{{ url_for('admin_dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        العودة للوحة التحكم
+      </a>
+    </div>
+
+    <!-- فلاتر -->
+    <section class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6" aria-label="فلاتر التقرير">
+      <form id="report-filters" class="flex flex-wrap gap-3 items-end">
+        <div class="flex flex-wrap gap-3 items-end flex-1">
+          <div>
+            <label for="filter-room" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">القاعة</label>
+            <select id="filter-room" name="room_id" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[140px]">
+              <option value="">الكل</option>
+              {% for r in rooms %}
+              <option value="{{ r.id }}">{{ r.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="filter-from" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
+            <input type="date" id="filter-from" name="from" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[140px]">
+          </div>
+          <div>
+            <label for="filter-to" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
+            <input type="date" id="filter-to" name="to" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[140px]">
+          </div>
+          <div>
+            <label for="filter-trainer" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">المدرب</label>
+            <select id="filter-trainer" name="trainer_id" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[140px]">
+              <option value="">الكل</option>
+              {% for t in trainers %}
+              <option value="{{ t.id }}">{{ t.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="filter-status" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">حالة الجلسة</label>
+            <select id="filter-status" name="status" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[120px]">
+              <option value="">الكل</option>
+              <option value="scheduled">محجوز</option>
+              <option value="cancelled">ملغى</option>
+              <option value="completed">مكتمل</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" id="btn-run-report" class="px-4 py-2 rounded-xl bg-primary dark:bg-slate-700 text-white text-sm font-medium hover:opacity-90 transition-opacity">تشغيل التقرير</button>
+      </form>
+    </section>
+
+    <!-- تنبيهات -->
+    <section id="alerts-panel" class="mb-6 grid grid-cols-1 lg:grid-cols-2 gap-4" aria-label="تنبيهات">
+      <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
+        <h3 class="text-sm font-semibold text-amber-800 dark:text-amber-200 mb-2">تعارضات المحجوزات</h3>
+        <div id="conflicts-list" class="space-y-2 text-sm text-amber-700 dark:text-amber-300">—</div>
+      </div>
+      <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
+        <h3 class="text-sm font-semibold text-blue-800 dark:text-blue-200 mb-2">قاعات قريبة من الامتلاء</h3>
+        <div id="near-full-list" class="space-y-2 text-sm text-blue-700 dark:text-blue-300">—</div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+      <!-- تقويم الأشغال -->
+      <div class="xl:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4">
+        <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-200 mb-3">تقويم أشغال القاعات</h2>
+        <div id="calendar" style="min-height: 380px;"></div>
+      </div>
+      <!-- جدول الجلسات -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700">
+          <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-200">الجلسات</h2>
+        </div>
+        <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+          <table class="w-full text-right border-collapse" role="table" aria-label="الجلسات">
+            <thead class="bg-slate-100 dark:bg-slate-700/50 sticky top-0">
+              <tr>
+                <th class="p-2 text-xs font-medium text-slate-700 dark:text-slate-200" scope="col">الدورة</th>
+                <th class="p-2 text-xs font-medium text-slate-700 dark:text-slate-200" scope="col">التاريخ</th>
+                <th class="p-2 text-xs font-medium text-slate-700 dark:text-slate-200" scope="col">القاعة</th>
+                <th class="p-2 text-xs font-medium text-slate-700 dark:text-slate-200" scope="col">الحالة</th>
+                <th class="p-2 text-xs font-medium text-slate-700 dark:text-slate-200" scope="col">الحضور</th>
+                <th class="p-2 text-xs font-medium text-slate-700 dark:text-slate-200" scope="col">تفصيل</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-tbody">
+              <tr><td colspan="6" class="p-4 text-center text-slate-500 dark:text-slate-400 text-sm">اضغط «تشغيل التقرير»</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- حضور الجلسة (عند اختيار جلسة) -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">تقرير حضور الجلسة</h3>
+          <span id="attendance-session-title" class="text-xs text-slate-500"></span>
+        </div>
+        <div id="attendance-list" class="p-4 max-h-[280px] overflow-y-auto text-sm text-slate-500">اختر جلسة من الجدول واضغط «تفصيل»</div>
+      </div>
+      <!-- النشاط الأخير -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700">
+          <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">النشاط الأخير</h3>
+        </div>
+        <div id="activity-feed" class="p-4 max-h-[280px] overflow-y-auto space-y-2 text-sm">جاري التحميل...</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+window.ADMIN_ROOMS_ATTENDANCE_CONFIG = {
+  utilizationUrl: "{{ url_for('admin_api.admin_api_rooms_utilization') }}",
+  sessionsUrl: "{{ url_for('admin_api.admin_api_rooms_sessions') }}",
+  conflictsUrl: "{{ url_for('admin_api.admin_api_rooms_conflicts') }}",
+  attendanceUrl: "{{ url_for('admin_api.admin_api_attendance') }}",
+  activityUrl: "{{ url_for('admin_api.admin_api_activity_feed') }}",
+  roomsListUrl: "{{ url_for('admin_rooms.admin_rooms_list') }}"
+};
+</script>
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core/locales/ar.global.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin/reports_rooms_attendance.js') }}"></script>
+{% endblock %}

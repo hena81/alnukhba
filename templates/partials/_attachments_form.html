@@ -1,0 +1,21 @@
+{# FILE: templates/partials/_attachments_form.html #}
+{# جزء نموذج مرفقات الدورة — إضافة/حذف مرفقات ديناميكياً #}
+<div class="theme-card form-card attachments-card rounded-2xl overflow-hidden shadow-sm" id="attachments-container">
+  <div class="theme-card-header px-6 py-4 sm:px-8 sm:py-5">
+    <h3 class="theme-heading flex items-center gap-2.5 text-base font-semibold sm:text-lg">
+      <svg class="h-5 w-5 shrink-0 theme-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      مرفقات الدورة
+      <span class="cc-hint-badge theme-muted">اختياري</span>
+    </h3>
+    <p class="theme-muted mt-1 text-sm">أضف ملفات PDF أو ZIP كمراجع أو مواد إضافية.</p>
+  </div>
+  <div class="p-6 sm:p-8">
+    <div id="attachments-list" class="space-y-3"></div>
+    <button type="button" id="btn-add-attachment" class="btn-add-attachment inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98]">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      إضافة مرفق
+    </button>
+    <p id="attachments-error" class="theme-input-error mt-2 text-sm hidden" role="alert"></p>
+  </div>
+</div>
+

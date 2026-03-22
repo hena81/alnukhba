@@ -1,0 +1,51 @@
+-- FILE: db/queries_rooms_attendance.sql
+-- استعلامات تقارير استخدام القاعات والحضور (SQLite — معاملات مُعلمة فقط)
+-- فهارس الأداء: idx_course_sessions_session_date, idx_course_sessions_room_id, idx_attendance_session_id
+
+-- -----------------------------------------------------------------------------
+-- 1) إشغال القاعة خلال فترة (عدد الجلسات، المؤكدة منها)
+-- -----------------------------------------------------------------------------
+-- SELECT r.id, r.room_name AS name, r.capacity,
+--        COUNT(cs.id) AS sessions_count,
+--        SUM(CASE WHEN COALESCE(cs.status,'scheduled') IN ('scheduled','confirmed') THEN 1 ELSE 0 END) AS confirmed_sessions
+-- FROM rooms r
+-- LEFT JOIN course_sessions cs ON cs.room_id = r.id
+--   AND date(cs.session_date) BETWEEN ? AND ?
+-- WHERE r.is_active = 1
+-- GROUP BY r.id;
+
+-- -----------------------------------------------------------------------------
+-- 2) حضور الجلسة (قائمة المتدربين مع حضور/غياب ووقت التسجيل)
+-- -----------------------------------------------------------------------------
+-- SELECT a.session_id, a.user_id, u.name, a.attended, a.checked_at
+-- FROM attendance a
+-- JOIN users u ON u.id = a.user_id
+-- WHERE a.session_id = ?;
+
+-- -----------------------------------------------------------------------------
+-- 3) كشف التعارض: جلسات بنفس القاعة وتداخل الأوقات
+-- -----------------------------------------------------------------------------
+-- SELECT s1.id AS id1, s2.id AS id2, s1.room_id,
+--        s1.session_date, s1.start_time AS start1, s1.end_time AS end1,
+--        s2.start_time AS start2, s2.end_time AS end2
+-- FROM course_sessions s1
+-- JOIN course_sessions s2 ON s1.room_id = s2.room_id AND s1.id < s2.id
+-- WHERE date(s1.session_date) = date(s2.session_date)
+--   AND s1.start_time < s2.end_time AND s1.end_time > s2.start_time
+--   AND (? IS NULL OR (date(s1.session_date) BETWEEN ? AND ?));
+
+-- -----------------------------------------------------------------------------
+-- 4) جلسات لفترة مع فلاتر (لجدول الجلسات + التقويم)
+-- -----------------------------------------------------------------------------
+-- SELECT cs.id, cs.course_id, c.title AS course_title, cs.session_date, cs.start_time, cs.end_time,
+--        cs.room_id, r.room_name, COALESCE(cs.status,'scheduled') AS status,
+--        (SELECT COUNT(*) FROM attendance a WHERE a.session_id = cs.id AND a.attended = 1) AS attended_count,
+--        (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = cs.course_id) AS enrolled_count
+-- FROM course_sessions cs
+-- JOIN courses c ON c.id = cs.course_id
+-- LEFT JOIN rooms r ON r.id = cs.room_id
+-- WHERE date(cs.session_date) BETWEEN ? AND ?
+--   AND (? IS NULL OR cs.room_id = ?)
+--   AND (? IS NULL OR c.trainer_id = ?)
+--   AND (? IS NULL OR COALESCE(cs.status,'scheduled') = ?)
+-- ORDER BY cs.session_date, cs.start_time;

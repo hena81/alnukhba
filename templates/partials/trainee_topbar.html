@@ -1,0 +1,40 @@
+{# FILE: templates/partials/trainee_topbar.html #}
+<header class="trainee-topbar theme-topbar" role="banner">
+  <div class="trainee-topbar-left">
+    <button type="button" id="trainee-sidebar-toggle" class="trainee-topbar-menu-btn lg:hidden" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="trainee-sidebar">
+      <svg class="trainee-topbar-menu-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    <div class="trainee-topbar-breadcrumb" aria-label="مسار الصفحة">
+      {% block trainee_breadcrumb %}
+        <a href="{{ url_for('trainee_dashboard') }}" class="trainee-breadcrumb-link">لوحة المتدرب</a>
+        {% if current_page == 'courses' %}
+          <span class="trainee-breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="trainee-breadcrumb-current">دوراتي</span>
+        {% elif current_page == 'certificates' %}
+          <span class="trainee-breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="trainee-breadcrumb-current">شهاداتي</span>
+        {% elif current_page == 'change_password' %}
+          <span class="trainee-breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="trainee-breadcrumb-current">تغيير كلمة المرور</span>
+        {% else %}
+          <span class="trainee-breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="trainee-breadcrumb-current">الرئيسية</span>
+        {% endif %}
+      {% endblock %}
+    </div>
+  </div>
+  <div class="trainee-topbar-right">
+    <span class="trainee-topbar-name" id="trainee-topbar-name">{{ current_user.name }}</span>
+    <span class="trainee-topbar-stat">
+      <span class="trainee-topbar-stat-num" id="trainee-topbar-courses">{{ trainee_stats.enrolled_count|default(0) }}</span>
+      <span class="trainee-topbar-stat-label">دورة مسجلة</span>
+    </span>
+    <button type="button" class="trainee-topbar-notify-btn" aria-label="الإشعارات">
+      <svg class="trainee-topbar-notify-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+      </svg>
+    </button>
+  </div>
+</header>

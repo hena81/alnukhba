@@ -1,0 +1,18 @@
+{# FILE: templates/partials/_footer.html #}
+{# MIGRATED: Reusable footer. Design tokens, minimal. #}
+{# Usage: {% include 'partials/_footer.html' with context %} #}
+<footer role="contentinfo" class="theme-footer py-10 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-center sm:text-right">
+        <p class="font-semibold">عالم النخبة للتطوير والتدريب</p>
+        <p class="theme-footer-muted text-sm mt-1">مركز تدريب متخصص</p>
+      </div>
+      <nav class="flex flex-wrap items-center justify-center gap-4 sm:gap-6" aria-label="روابط التذييل">
+        <a href="{{ url_for('landing') }}#courses" class="text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded">الدورات</a>
+        <a href="{{ url_for('login') }}" class="text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded">دخول</a>
+      </nav>
+    </div>
+    <p class="theme-footer-muted mt-6 text-center text-xs">© 2025 عالم النخبة. جميع الحقوق محفوظة.</p>
+  </div>
+</footer>

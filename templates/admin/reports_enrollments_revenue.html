@@ -1,0 +1,153 @@
+{# FILE: templates/admin/reports_enrollments_revenue.html #}
+{% extends "base.html" %}
+{% block title %}تقرير التسجيلات والإيرادات — لوحة الإدارة{% endblock %}
+
+{% block content %}
+<main class="min-h-screen bg-slate-50 dark:bg-slate-950 pt-6 pb-12" role="main">
+  <div class="container mx-auto px-4">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-primary dark:text-white">تقرير التسجيلات والإيرادات</h1>
+        <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">فلترة وتصدير وتسجيل الإيرادات الشهرية</p>
+      </div>
+      <a href="{{ url_for('admin_dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        العودة للوحة التحكم
+      </a>
+    </div>
+
+    <!-- شريط الفلاتر -->
+    <section class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6" aria-label="فلاتر التقرير">
+      <form id="report-filters" class="flex flex-wrap gap-3 items-end">
+        <div class="flex flex-wrap gap-3 items-end flex-1">
+          <div>
+            <label for="filter-from" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
+            <input type="date" id="filter-from" name="from" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm w-full min-w-[140px]">
+          </div>
+          <div>
+            <label for="filter-to" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
+            <input type="date" id="filter-to" name="to" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm w-full min-w-[140px]">
+          </div>
+          <div>
+            <label for="filter-course" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">الدورة</label>
+            <select id="filter-course" name="course" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[160px]">
+              <option value="">الكل</option>
+              {% for c in courses %}
+              <option value="{{ c.id }}">{{ c.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="filter-trainer" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">المدرب</label>
+            <select id="filter-trainer" name="trainer" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[140px]">
+              <option value="">الكل</option>
+              {% for t in trainers %}
+              <option value="{{ t.id }}">{{ t.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="filter-status" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">حالة الدفع</label>
+            <select id="filter-status" name="status" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[120px]">
+              <option value="">الكل</option>
+              <option value="confirmed">مؤكد</option>
+              <option value="pending_manual">معلق</option>
+              <option value="لم يدفع">لم يدفع</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-search" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">بحث (متدرب/دورة)</label>
+            <input type="search" id="filter-search" name="search" placeholder="بحث..." class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm min-w-[160px]" autocomplete="off">
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <button type="submit" id="btn-run-report" class="px-4 py-2 rounded-xl bg-primary dark:bg-slate-700 text-white text-sm font-medium hover:opacity-90 transition-opacity">
+            تشغيل التقرير
+          </button>
+          <a href="#" id="export-csv" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">تصدير CSV</a>
+          <a href="#" id="export-xlsx" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">تصدير Excel</a>
+        </div>
+      </form>
+    </section>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <!-- جدول التسجيلات -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden" aria-label="جدول التسجيلات">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-200">التسجيلات</h2>
+          <div class="flex items-center gap-2">
+            <label class="text-sm text-slate-600 dark:text-slate-400">عرض</label>
+            <select id="per-page" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+          <table class="w-full text-right border-collapse" role="table" aria-label="قائمة التسجيلات">
+            <thead class="bg-slate-100 dark:bg-slate-700/50 sticky top-0 z-10">
+              <tr>
+                <th class="p-3 text-sm font-medium text-slate-700 dark:text-slate-200" scope="col">المتدرب</th>
+                <th class="p-3 text-sm font-medium text-slate-700 dark:text-slate-200" scope="col">الدورة</th>
+                <th class="p-3 text-sm font-medium text-slate-700 dark:text-slate-200" scope="col">التاريخ</th>
+                <th class="p-3 text-sm font-medium text-slate-700 dark:text-slate-200" scope="col">حالة الدفع</th>
+                <th class="p-3 text-sm font-medium text-slate-700 dark:text-slate-200" scope="col">المبلغ</th>
+              </tr>
+            </thead>
+            <tbody id="enrollments-tbody">
+              <tr><td colspan="5" class="p-6 text-center text-slate-500 dark:text-slate-400">اختر الفلاتر واضغط «تشغيل التقرير»</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="p-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="page-prev" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed" disabled>السابق</button>
+          <span id="pagination-info" class="text-sm text-slate-600 dark:text-slate-400">—</span>
+          <button type="button" id="page-next" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed" disabled>التالي</button>
+        </div>
+      </section>
+
+      <!-- الإيرادات + مخطط + KPI -->
+      <section class="space-y-4" aria-label="الإيرادات والملخص">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">مجموع الإيرادات (د.ك)</p>
+            <p id="kpi-total-revenue" class="text-xl font-bold text-primary dark:text-accent mt-1" aria-live="polite">—</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">متوسط الدفع (د.ك)</p>
+            <p id="kpi-avg-payment" class="text-xl font-bold text-primary dark:text-accent mt-1" aria-live="polite">—</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">دفعات معلقة</p>
+            <p id="kpi-pending" class="text-xl font-bold text-primary dark:text-accent mt-1" aria-live="polite">—</p>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">الإيرادات الشهرية</h3>
+            <select id="revenue-group-by" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+              <option value="month">حسب الشهر</option>
+              <option value="course">حسب الدورة</option>
+            </select>
+          </div>
+          <div class="relative" style="height: 260px;">
+            <canvas id="revenue-chart" aria-label="رسم الإيرادات"></canvas>
+          </div>
+          <p id="revenue-empty" class="hidden text-center text-slate-500 dark:text-slate-400 text-sm py-4">لا توجد بيانات إيرادات للفترة المحددة</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+window.ADMIN_REPORTS_CONFIG = {
+  enrollmentsUrl: "{{ url_for('admin_api.admin_api_reports_enrollments') }}",
+  revenueUrl: "{{ url_for('admin_api.admin_api_reports_revenue') }}",
+  exportBaseUrl: "{{ url_for('admin_api.admin_api_reports_enrollments_export') }}"
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/admin/reports_enrollments_revenue.js') }}"></script>
+{% endblock %}

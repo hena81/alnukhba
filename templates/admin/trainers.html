@@ -1,0 +1,132 @@
+{# FILE: templates/admin/trainers.html #}
+{% extends "base.html" %}
+{% block title %}إدارة المدربين — لوحة الإدارة{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50" dir="rtl">
+  <header class="bg-primary text-white shadow-lg sticky top-0 z-30" role="banner">
+    <div class="container mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-2">
+      <h1 class="text-xl font-bold">إدارة المدربين</h1>
+      <a href="{{ url_for('admin_dashboard') }}" class="admin-btn-secondary text-sm bg-white/10 border-white/20 text-white hover:bg-white/20" aria-label="العودة للوحة التحكم">← لوحة التحكم</a>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-4 py-6" role="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-4 space-y-2" role="alert">
+          {% for cat, msg in messages %}
+            <div class="p-3 rounded-lg text-sm {% if cat == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-6" aria-label="بحث وتصفية">
+      <div class="flex flex-wrap gap-3 items-end">
+        <div class="flex-1 min-w-[180px]">
+          <label for="trainer-search" class="block text-sm font-medium text-slate-700 mb-1">بحث (اسم، بريد، هاتف)</label>
+          <input type="search" id="trainer-search" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary" placeholder="بحث..." autocomplete="off">
+        </div>
+        <div>
+          <label for="filter-status" class="block text-sm font-medium text-slate-700 mb-1">الحالة</label>
+          <select id="filter-status" class="px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary">
+            <option value="">الكل</option>
+            <option value="pending">قيد المراجعة</option>
+            <option value="approved">مقبول</option>
+            <option value="rejected">مرفوض</option>
+          </select>
+        </div>
+        <div>
+          <label for="filter-date-from" class="block text-sm font-medium text-slate-700 mb-1">من تاريخ</label>
+          <input type="date" id="filter-date-from" class="px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label for="filter-date-to" class="block text-sm font-medium text-slate-700 mb-1">إلى تاريخ</label>
+          <input type="date" id="filter-date-to" class="px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <button type="button" id="btn-apply-filters" class="admin-btn-primary text-sm">تطبيق</button>
+        <button type="button" id="btn-reset-filters" class="admin-btn-secondary text-sm">إعادة ضبط</button>
+      </div>
+      <p id="filter-summary" class="mt-2 text-sm text-slate-500" aria-live="polite"></p>
+    </section>
+
+    <section class="flex flex-wrap gap-3 items-center mb-4" aria-label="إجراءات جماعية">
+      <button type="button" id="bulk-approve" class="admin-btn-success text-sm hidden" disabled>قبول المحدد</button>
+      <button type="button" id="bulk-reject" class="admin-btn-secondary text-sm hidden" disabled>رفض المحدد</button>
+      <button type="button" id="bulk-delete" class="admin-btn-danger text-sm hidden" disabled>حذف المحدد</button>
+    </section>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div id="table-wrapper" class="overflow-x-auto">
+        <table class="w-full text-right border-collapse" role="table" aria-label="قائمة المدربين">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="p-3" scope="col"><input type="checkbox" id="select-all" aria-label="تحديد الكل"></th>
+              <th class="p-3" scope="col">ID</th>
+              <th class="p-3 cursor-pointer hover:bg-slate-200 sort-header" data-sort="name" scope="col">الاسم</th>
+              <th class="p-3 cursor-pointer hover:bg-slate-200 sort-header" data-sort="email" scope="col">البريد</th>
+              <th class="p-3" scope="col">الهاتف</th>
+              <th class="p-3" scope="col">الحالة</th>
+              <th class="p-3 cursor-pointer hover:bg-slate-200 sort-header" data-sort="created_at" scope="col">تاريخ التسجيل</th>
+              <th class="p-3" scope="col">المستندات</th>
+              <th class="p-3" scope="col">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="trainers-tbody">
+            <tr><td colspan="9" class="p-8 text-center text-slate-500">جاري التحميل...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="cards-mobile" class="md:hidden divide-y divide-slate-200 hidden"></div>
+    </div>
+
+    <nav class="mt-4 flex flex-wrap gap-2 items-center justify-between" aria-label="ترقيم الصفحات">
+      <div class="flex items-center gap-2">
+        <label for="per-page" class="text-sm text-slate-600">عرض</label>
+        <select id="per-page" class="px-2 py-1 rounded border border-slate-300 text-sm">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+        <span class="text-sm text-slate-600">في الصفحة</span>
+      </div>
+      <div id="pagination-buttons" class="flex flex-wrap gap-1"></div>
+      <p id="pagination-info" class="text-sm text-slate-600" aria-live="polite"></p>
+    </nav>
+  </main>
+</div>
+
+<div id="modal-view" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-view-title">
+  <div class="absolute inset-0 bg-black/50" data-dismiss="modal-view" aria-hidden="true"></div>
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg max-h-[90vh] overflow-auto bg-white rounded-2xl shadow-xl p-6">
+    <h2 id="modal-view-title" class="text-xl font-bold text-primary mb-4">عرض المدرب</h2>
+    <div id="view-content"></div>
+      <button type="button" class="admin-btn-secondary text-sm mt-4" data-dismiss="modal-view">إغلاق</button>
+  </div>
+</div>
+
+<div id="modal-confirm" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+  <div class="absolute inset-0 bg-black/50" data-dismiss="modal-confirm" aria-hidden="true"></div>
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+    <h2 id="modal-confirm-title" class="text-xl font-bold text-primary mb-2">تأكيد</h2>
+    <p id="confirm-message" class="text-slate-600 mb-4"></p>
+    <div class="flex gap-2">
+      <button type="button" id="btn-confirm-action" class="admin-btn-primary text-sm">تنفيذ</button>
+      <button type="button" class="admin-btn-secondary text-sm" data-dismiss="modal-confirm">إلغاء</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.ADMIN_TRAINERS_CONFIG = {
+  apiUrl: "{{ url_for('admin_api_trainers') }}",
+  actionUrl: "{{ url_for('admin_trainers_action') }}",
+  uploadBaseUrl: "{{ url_for('serve_upload', uid=0, filename='_') }}".replace("/0/_", "").replace("/0/", ""),
+  csrfToken: "{{ csrf_token }}"
+};
+</script>
+<script src="{{ url_for('static', filename='js/admin/trainers.js') }}"></script>
+{% endblock %}

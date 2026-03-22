@@ -1,0 +1,465 @@
+{# FILE: templates/course_detail.html #}
+{% extends "base.html" %}
+{% block title %}{{ course.title }} - عالم النخبة للتطوير والتدريب{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  html { scroll-behavior: smooth; }
+  .animate-on-scroll {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .animate-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div dir="rtl" class="min-h-screen theme-page">
+  {# Breadcrumb Navigation #}
+  <div class="theme-card rounded-none border-b border-t-0 border-x-0 py-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="flex items-center gap-2 text-sm theme-muted">
+        <a href="{{ url_for('landing') }}" class="theme-link transition-colors">
+          <i class="fas fa-home"></i> الرئيسية
+        </a>
+        <i class="fas fa-chevron-left text-xs theme-muted opacity-70"></i>
+        <a href="#courses-section" class="theme-link transition-colors">
+          الدورات
+        </a>
+        <i class="fas fa-chevron-left text-xs theme-muted opacity-70"></i>
+        <span class="theme-heading font-medium">{{ course.title }}</span>
+      </nav>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {# Course Header Section #}
+    <div class="theme-card shadow-lg overflow-hidden mb-8 animate-on-scroll">
+      <div class="grid md:grid-cols-2 gap-0">
+        {# Course Image #}
+        <div class="relative h-64 md:h-96 bg-gradient-to-br from-[#1e3a5f] to-[#0d9488]">
+          {% if course.thumbnail_url %}
+            <img src="{{ course.thumbnail_url }}" 
+                 alt="{{ course.title }}" 
+                 class="w-full h-full object-cover">
+          {% else %}
+            <div class="w-full h-full flex items-center justify-center">
+              <i class="fas fa-graduation-cap text-white text-6xl opacity-60"></i>
+            </div>
+          {% endif %}
+          
+          {# Badges overlay #}
+          <div class="absolute top-4 left-4 flex flex-col gap-2">
+            {% if course.price == 0 %}
+              <span class="bg-green-500 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-lg">
+                <i class="fas fa-gift ml-1"></i> مجانية
+              </span>
+            {% else %}
+              <span class="bg-[#d4a843] text-[#1e3a5f] px-4 py-1.5 rounded-full text-sm font-bold shadow-lg">
+                {{ "%.0f"|format(course.price) }} {{ course.currency }}
+              </span>
+            {% endif %}
+            
+            {% if course.level %}
+              <span class="bg-white/90 text-[#1e3a5f] px-3 py-1 rounded-full text-xs font-medium shadow">
+                {% if course.level == 'beginner' %}مبتدئ
+                {% elif course.level == 'intermediate' %}متوسط
+                {% elif course.level == 'advanced' %}متقدم
+                {% else %}{{ course.level }}{% endif %}
+              </span>
+            {% endif %}
+          </div>
+
+          {% if course.category_name %}
+            <span class="absolute bottom-4 left-4 bg-[#1e3a5f]/80 text-white px-3 py-1 rounded-full text-xs backdrop-blur-sm">
+              {{ course.category_name }}
+            </span>
+          {% endif %}
+        </div>
+
+        {# Course Info #}
+        <div class="p-6 md:p-8 flex flex-col justify-between">
+          <div>
+            <h1 class="text-2xl md:text-3xl lg:text-4xl font-extrabold theme-heading mb-4 leading-tight">
+              {{ course.title }}
+            </h1>
+            
+            {% if course.short_description %}
+              <p class="theme-muted text-base md:text-lg mb-6 leading-relaxed">
+                {{ course.short_description }}
+              </p>
+            {% endif %}
+
+            {# Course Meta Info #}
+            <div class="space-y-3 mb-6">
+              {% if course.trainer_name %}
+                <div class="flex items-center gap-3 theme-muted">
+                  <div class="w-10 h-10 rounded-full bg-[#0d9488]/10 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-user-tie text-[#0d9488]"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs theme-muted">المدرب</div>
+                    <div class="font-semibold theme-heading">{{ course.trainer_name }}</div>
+                  </div>
+                </div>
+              {% endif %}
+
+              {% if course.start_date %}
+                <div class="flex items-center gap-3 theme-muted">
+                  <div class="w-10 h-10 rounded-full bg-[#0d9488]/10 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-calendar-alt text-[#0d9488]"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs theme-muted">تاريخ البدء</div>
+                    <div class="font-semibold theme-heading" dir="ltr">{{ course.start_date }}</div>
+                  </div>
+                </div>
+              {% endif %}
+
+              {% if course.end_date %}
+                <div class="flex items-center gap-3 theme-muted">
+                  <div class="w-10 h-10 rounded-full bg-[#0d9488]/10 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-calendar-check text-[#0d9488]"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs theme-muted">تاريخ الانتهاء</div>
+                    <div class="font-semibold theme-heading" dir="ltr">{{ course.end_date }}</div>
+                  </div>
+                </div>
+              {% endif %}
+
+              {% if course.room_name %}
+                <div class="flex items-center gap-3 theme-muted">
+                  <div class="w-10 h-10 rounded-full bg-[#0d9488]/10 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-door-open text-[#0d9488]"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs theme-muted">القاعة</div>
+                    <div class="font-semibold theme-heading">{{ course.room_name }}</div>
+                  </div>
+                </div>
+              {% endif %}
+
+              {% if course.attendance_method %}
+                <div class="flex items-center gap-3 theme-muted">
+                  <div class="w-10 h-10 rounded-full bg-[#0d9488]/10 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-location-dot text-[#0d9488]"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs theme-muted">طريقة الحضور</div>
+                    <div class="font-semibold theme-heading">
+                      {% if course.attendance_method == 'in_person' %}حضوري
+                      {% elif course.attendance_method == 'online' %}عبر الانترنت
+                      {% else %}{{ course.attendance_method }}{% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+
+          {# زر اشتراك — يظهر دائماً للدورات المعتمدة ما عدا المنتهية #}
+          <div class="mt-6 pt-6 border-t border-solid" style="border-color: var(--border);">
+            {% if course.display_status == 'ended' %}
+              <button type="button" disabled
+                      class="w-full py-4 rounded-xl font-bold cursor-not-allowed theme-muted" style="background: var(--border);">
+                <i class="fas fa-ban ml-2"></i> انتهت الدورة
+              </button>
+            {% else %}
+              {# active أو لم تبدأ بعد: نعرض زر اشتراك #}
+              {% if current_user.is_authenticated and current_user.role == 'trainee' %}
+                {% if is_enrolled %}
+                  <button type="button" disabled
+                          class="w-full py-4 rounded-xl font-bold cursor-default theme-muted" style="background: var(--border);">
+                    <i class="fas fa-check-circle ml-2"></i> مسجل في الدورة
+                  </button>
+                {% else %}
+                  <form method="post" action="{{ url_for('course_enroll', course_id=course.id) }}" class="block">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit"
+                            class="w-full py-4 rounded-xl text-lg font-bold shadow-lg hover:shadow-xl transition-all duration-300 theme-btn-primary">
+                      <i class="fas fa-plus-circle ml-2"></i> اشتراك
+                    </button>
+                  </form>
+                {% endif %}
+              {% else %}
+                <a href="{{ url_for('login') }}"
+                   class="block w-full py-4 rounded-xl text-center text-lg font-bold shadow-lg hover:shadow-xl transition-all duration-300 theme-btn-primary">
+                  <i class="fas fa-plus-circle ml-2"></i> اشتراك
+                </a>
+              {% endif %}
+            {% endif %}
+
+            {# أزرار المشاركة ونسخ الرابط #}
+            <div class="mt-4 flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-semibold theme-muted ml-1"><i class="fas fa-share-alt ml-1"></i> مشاركة:</span>
+              <a id="share-whatsapp" href="#" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all duration-200 hover:scale-110 hover:shadow-md"
+                 aria-label="مشاركة عبر واتساب">
+                <i class="fab fa-whatsapp text-lg"></i>
+              </a>
+              <a id="share-x" href="#" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center w-9 h-9 rounded-full transition-all duration-200 hover:scale-110 hover:shadow-md theme-muted hover:opacity-90"
+                 style="background: color-mix(in srgb, var(--border) 15%, transparent);"
+                 aria-label="مشاركة عبر X">
+                <i class="fab fa-x-twitter text-sm"></i>
+              </a>
+              <a id="share-telegram" href="#" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#0088cc]/10 text-[#0088cc] hover:bg-[#0088cc] hover:text-white transition-all duration-200 hover:scale-110 hover:shadow-md"
+                 aria-label="مشاركة عبر تيليجرام">
+                <i class="fab fa-telegram-plane text-lg"></i>
+              </a>
+              <a id="share-facebook" href="#" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all duration-200 hover:scale-110 hover:shadow-md"
+                 aria-label="مشاركة عبر فيسبوك">
+                <i class="fab fa-facebook-f text-sm"></i>
+              </a>
+              <a id="share-linkedin" href="#" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#0A66C2]/10 text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-all duration-200 hover:scale-110 hover:shadow-md"
+                 aria-label="مشاركة عبر لينكدإن">
+                <i class="fab fa-linkedin-in text-sm"></i>
+              </a>
+              <button type="button" id="btn-copy-link"
+                      class="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border text-xs font-semibold transition-all duration-200 hover:shadow-sm active:scale-95 theme-input"
+                      style="border-color: var(--border); background: var(--card-bg); color: var(--text);"
+                      aria-label="نسخ رابط الدورة">
+                <i class="fas fa-link text-xs"></i>
+                <span id="copy-link-text">نسخ الرابط</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Course Description #}
+    {% if course.full_description or course.short_description %}
+      <div class="theme-card rounded-2xl shadow-lg p-6 md:p-8 mb-8 animate-on-scroll">
+        <h2 class="text-2xl md:text-3xl font-bold theme-heading mb-6 flex items-center gap-3">
+          <i class="fas fa-info-circle" style="color: var(--color-primary-start);"></i>
+          عن الدورة
+        </h2>
+        {% if course.short_description %}
+          <p class="text-lg theme-muted mb-4 leading-relaxed">{{ course.short_description }}</p>
+        {% endif %}
+        {% if course.full_description %}
+          <div class="prose prose-lg max-w-none theme-muted leading-relaxed">
+            {{ course.full_description | safe }}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {# Course Details Grid #}
+    <div class="grid md:grid-cols-3 gap-6 mb-8">
+      {% if course.category_name %}
+        <div class="theme-card rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow animate-on-scroll">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background: color-mix(in srgb, var(--color-primary-start) 15%, transparent);">
+              <i class="fas fa-layer-group text-xl" style="color: var(--color-primary-start);"></i>
+            </div>
+            <h3 class="text-lg font-bold theme-heading">الفئة</h3>
+          </div>
+          <p class="text-base theme-muted">{{ course.category_name }}</p>
+        </div>
+      {% endif %}
+
+      {% if course.level %}
+        <div class="theme-card rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow animate-on-scroll">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background: color-mix(in srgb, var(--color-primary-start) 15%, transparent);">
+              <i class="fas fa-signal text-xl" style="color: var(--color-primary-start);"></i>
+            </div>
+            <h3 class="text-lg font-bold theme-heading">المستوى</h3>
+          </div>
+          <p class="text-base theme-muted">
+            {% if course.level == 'beginner' %}مبتدئ
+            {% elif course.level == 'intermediate' %}متوسط
+            {% elif course.level == 'advanced' %}متقدم
+            {% else %}{{ course.level }}{% endif %}
+          </p>
+        </div>
+      {% endif %}
+
+      {% if course.room_name %}
+        <div class="theme-card rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow animate-on-scroll">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background: color-mix(in srgb, var(--color-primary-start) 15%, transparent);">
+              <i class="fas fa-door-open text-xl" style="color: var(--color-primary-start);"></i>
+            </div>
+            <h3 class="text-lg font-bold theme-heading">القاعة</h3>
+          </div>
+          <p class="text-base theme-muted">{{ course.room_name }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    {# Sessions Schedule #}
+    {% if course.sessions and course.sessions|length > 0 %}
+      <div class="theme-card rounded-2xl shadow-lg p-6 md:p-8 mb-8 animate-on-scroll">
+        <h2 class="text-2xl md:text-3xl font-bold theme-heading mb-6 flex items-center gap-3">
+          <i class="fas fa-calendar-days" style="color: var(--color-primary-start);"></i>
+          جدول الجلسات
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right min-w-[600px]">
+            <thead>
+              <tr class="border-b-2" style="border-color: var(--border);">
+                <th class="py-4 px-4 text-right theme-heading font-bold">التاريخ</th>
+                <th class="py-4 px-4 text-right theme-heading font-bold">وقت البداية</th>
+                <th class="py-4 px-4 text-right theme-heading font-bold">وقت النهاية</th>
+                <th class="py-4 px-4 text-right theme-heading font-bold">القاعة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for session in course.sessions %}
+                <tr class="border-b transition-colors hover:opacity-90" style="border-color: var(--border);">
+                  <td class="py-4 px-4 theme-muted font-medium" dir="ltr">
+                    <i class="fas fa-calendar-alt ml-2" style="color: var(--color-primary-start);"></i>
+                    {{ session.session_date }}
+                  </td>
+                  <td class="py-4 px-4 theme-muted" dir="ltr">
+                    <i class="fas fa-clock ml-2" style="color: var(--color-primary-start);"></i>
+                    {{ session.start_time }}
+                  </td>
+                  <td class="py-4 px-4 theme-muted" dir="ltr">
+                    <i class="fas fa-clock ml-2" style="color: var(--color-primary-start);"></i>
+                    {{ session.end_time }}
+                  </td>
+                  <td class="py-4 px-4 theme-muted">
+                    <i class="fas fa-door-open ml-2" style="color: var(--color-primary-start);"></i>
+                    {{ session.room_name or course.room_name or '—' }}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+
+    {# Tags #}
+    {% if course.tags and course.tags|length > 0 %}
+      <div class="theme-card rounded-2xl shadow-lg p-6 md:p-8 mb-8 animate-on-scroll">
+        <h3 class="text-xl font-bold theme-heading mb-4 flex items-center gap-3">
+          <i class="fas fa-tags" style="color: var(--color-primary-start);"></i>
+          الوسوم
+        </h3>
+        <div class="flex flex-wrap gap-3">
+          {% for tag in course.tags %}
+            <span class="inline-flex items-center px-4 py-2 rounded-full text-sm font-medium border theme-muted" style="background: color-mix(in srgb, var(--color-primary-start) 15%, transparent); color: var(--color-primary-start); border-color: color-mix(in srgb, var(--color-primary-start) 30%, transparent);">
+              <i class="fas fa-hashtag ml-1 text-xs"></i>
+              {{ tag }}
+            </span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {# Back to Courses Button #}
+    <div class="text-center mb-8">
+      <a href="{{ url_for('landing') }}#courses-section"
+         class="theme-btn-secondary inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all duration-300 shadow-md hover:shadow-lg">
+        <i class="fas fa-arrow-right"></i>
+        العودة إلى الدورات
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Scroll animations
+  if ('IntersectionObserver' in window) {
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
+
+    const scrollObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('animate-visible');
+          scrollObserver.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.animate-on-scroll').forEach(function(el) {
+      scrollObserver.observe(el);
+    });
+  } else {
+    document.querySelectorAll('.animate-on-scroll').forEach(function(el) {
+      el.classList.add('animate-visible');
+    });
+  }
+
+  // Share & copy link
+  (function() {
+    var pageUrl = encodeURIComponent(window.location.href);
+    var title = encodeURIComponent({{ course.title | tojson }});
+    var text = encodeURIComponent("تعرّف على دورة: " + {{ course.title | tojson }});
+
+    var wa = document.getElementById("share-whatsapp");
+    if (wa) wa.href = "https://wa.me/?text=" + text + "%0A" + pageUrl;
+
+    var tw = document.getElementById("share-x");
+    if (tw) tw.href = "https://twitter.com/intent/tweet?text=" + text + "&url=" + pageUrl;
+
+    var tg = document.getElementById("share-telegram");
+    if (tg) tg.href = "https://t.me/share/url?url=" + pageUrl + "&text=" + text;
+
+    var fb = document.getElementById("share-facebook");
+    if (fb) fb.href = "https://www.facebook.com/sharer/sharer.php?u=" + pageUrl;
+
+    var li = document.getElementById("share-linkedin");
+    if (li) li.href = "https://www.linkedin.com/sharing/share-offsite/?url=" + pageUrl;
+
+    var copyBtn = document.getElementById("btn-copy-link");
+    var copyText = document.getElementById("copy-link-text");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function() {
+        var url = window.location.href;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(onCopied, fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      });
+    }
+
+    function fallbackCopy() {
+      var ta = document.createElement("textarea");
+      ta.value = window.location.href;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); onCopied(); } catch(e) {}
+      document.body.removeChild(ta);
+    }
+
+    function onCopied() {
+      if (!copyText) return;
+      var icon = copyBtn.querySelector("i");
+      copyText.textContent = "تم النسخ!";
+      if (icon) { icon.className = "fas fa-check text-xs"; }
+      copyBtn.classList.add("border-green-500", "text-green-600");
+      copyBtn.classList.remove("border-gray-300", "text-gray-600");
+      setTimeout(function() {
+        copyText.textContent = "نسخ الرابط";
+        if (icon) { icon.className = "fas fa-link text-xs"; }
+        copyBtn.classList.remove("border-green-500", "text-green-600");
+        copyBtn.classList.add("border-gray-300", "text-gray-600");
+      }, 2000);
+    }
+  })();
+</script>
+{% endblock %}

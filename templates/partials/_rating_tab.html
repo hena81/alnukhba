@@ -1,0 +1,48 @@
+{# FILE: templates/partials/_rating_tab.html #}
+<div class="cd-rating-panel">
+  {% if not course.can_rate %}
+    <div class="cd-alert cd-alert-info theme-alert" role="status">
+      <svg class="cd-alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      يمكن التقييم بعد انتهاء الدورة ({{ course.end_date or "—" }}).
+    </div>
+  {% else %}
+    <form id="cd-rate-form" class="cd-rate-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if course.my_rating %}
+        <div class="cd-alert cd-alert-info theme-alert" role="status">
+          <svg class="cd-alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <strong>تقييمك السابق:</strong> تم العثور على تقييم سابق لك. يمكنك تعديله أدناه.
+        </div>
+      {% endif %}
+      <p class="cd-muted theme-muted">قيّم كل بند من 1 إلى 5 نجوم.</p>
+      <div class="cd-rate-items">
+        {% set items = [
+          ("coverage", "تغطية المنهج وترتيبه"),
+          ("content_quality", "جودة المحتوى التعليمي"),
+          ("instructor_effectiveness", "كفاءة المدرب وجودته التعليمية"),
+          ("activities_practical", "الأنشطة والتقييمات والتطبيق"),
+          ("resources", "المواد والموارد المرافقة"),
+          ("value_for_money", "القيمة مقابل السعر والرضا العام"),
+        ] %}
+        {% for key, label in items %}
+          {% set current_val = (course.my_rating or {}).get(key) %}
+          <fieldset class="cd-rate-item" role="radiogroup" aria-label="{{ label }}">
+            <legend class="cd-rate-label">{{ label }}</legend>
+            <div class="cd-stars-input" data-stars-input="{{ key }}">
+              {% for i in range(1, 6) %}
+                <input type="radio" name="{{ key }}" id="rate-{{ key }}-{{ i }}" value="{{ i }}" class="cd-star-input" required{% if current_val == i %} checked{% endif %}>
+                <label for="rate-{{ key }}-{{ i }}" class="cd-star{% if current_val and current_val >= i %} is-on{% endif %}" data-value="{{ i }}" tabindex="0">★</label>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% endfor %}
+      </div>
+      <div class="cd-rate-comment">
+        <label for="cd-rate-comment">تعليق (اختياري)</label>
+        <textarea id="cd-rate-comment" name="comment" rows="4" maxlength="1000" placeholder="اكتب ملاحظاتك...">{{ course.my_rating.comment if course.my_rating and course.my_rating.comment else '' }}</textarea>
+      </div>
+      <div id="cd-rate-error" class="cd-alert cd-alert-error theme-alert" role="alert" hidden></div>
+      <button type="submit" class="cd-btn cd-btn-primary theme-btn-primary">{% if course.my_rating %}تعديل التقييم{% else %}حفظ التقييم{% endif %}</button>
+    </form>
+  {% endif %}
+</div>

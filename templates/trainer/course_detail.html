@@ -1,0 +1,713 @@
+{# FILE: templates/trainer/course_detail.html #}
+{% extends "base.html" %}
+{% block title %}{{ course.title }} — تفاصيل الدورة{% endblock %}
+
+{% block content %}
+<div class="course-detail-page min-h-screen pt-6 pb-16" dir="rtl">
+  <div class="container mx-auto px-4 max-w-5xl">
+
+    <!-- Breadcrumb -->
+    <nav class="course-detail-breadcrumb mb-6 flex items-center gap-2 text-sm" aria-label="مسار الصفحة">
+      <a href="{{ url_for('trainer_dashboard') }}" class="course-detail-link">لوحة المدرب</a>
+      <svg class="h-3.5 w-3.5 shrink-0 rotate-180 course-detail-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <a href="{{ url_for('trainer_dashboard') }}#section-my-courses" class="course-detail-link">دوراتي</a>
+      <svg class="h-3.5 w-3.5 shrink-0 rotate-180 course-detail-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      <span class="font-medium course-detail-text truncate max-w-[220px]">{{ course.title }}</span>
+    </nav>
+
+    <!-- Hero card -->
+    <div class="theme-card rounded-2xl overflow-hidden">
+      <div class="flex flex-col sm:flex-row">
+        <!-- Thumbnail -->
+        <div class="course-detail-thumb relative sm:w-72 lg:w-80 shrink-0">
+          {% if course.thumbnail_url %}
+            <img src="{{ course.thumbnail_url }}" alt="{{ course.title }}" class="w-full h-52 sm:h-full object-cover">
+          {% else %}
+            <div class="flex h-52 sm:h-full items-center justify-center course-detail-muted">
+              <svg class="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+          {% endif %}
+          <!-- Status badge overlay -->
+          {% set status_map = {"pending":"قيد المراجعة","approved":"موافق عليها","draft":"مسودة","rejected":"مرفوضة"} %}
+          {% set status_classes = {"pending":"course-detail-status-pending","approved":"course-detail-status-approved","draft":"course-detail-status-draft","rejected":"course-detail-status-rejected"} %}
+          <span class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg {{ status_classes.get(course.status, 'course-detail-status-draft') }} px-3 py-1.5 text-xs font-semibold shadow-sm">
+            <span class="h-1.5 w-1.5 rounded-full course-detail-status-dot" aria-hidden="true"></span>
+            {{ status_map.get(course.status, course.status) }}
+          </span>
+        </div>
+
+        <!-- Course info -->
+        <div class="flex-1 min-w-0 p-6 sm:p-8">
+          <h1 class="course-detail-title text-xl font-bold tracking-tight sm:text-2xl lg:text-3xl leading-tight">
+            {{ course.title }}
+          </h1>
+
+          <!-- Meta chips -->
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            {% if course.start_date %}
+            <span class="course-detail-chip inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+              <svg class="h-3.5 w-3.5 course-detail-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2"/><line x1="16" y1="2" x2="16" y2="6" stroke-width="2"/><line x1="8" y1="2" x2="8" y2="6" stroke-width="2"/><line x1="3" y1="10" x2="21" y2="10" stroke-width="2"/></svg>
+              {{ course.start_date }} → {{ course.end_date or "—" }}
+            </span>
+            {% endif %}
+            <span class="course-detail-chip inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+              <svg class="h-3.5 w-3.5 course-detail-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23" stroke-width="2"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke-width="2"/></svg>
+              {{ "مجاني" if course.price == 0 else (course.price ~ " " ~ course.currency) }}
+            </span>
+            {% if course.level %}
+            <span class="course-detail-chip inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+              <svg class="h-3.5 w-3.5 course-detail-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke-width="2"/></svg>
+              {{ course.level }}
+            </span>
+            {% endif %}
+            {% if course.category_name %}
+            <span class="course-detail-chip inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+              {{ course.category_name }}
+            </span>
+            {% endif %}
+          </div>
+
+          <!-- Description -->
+          {% if course.short_description %}
+          <p class="mt-4 text-sm leading-relaxed course-detail-muted max-w-2xl">
+            {{ course.short_description }}
+          </p>
+          {% endif %}
+
+          <!-- Stats row -->
+          <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="course-detail-stat rounded-xl border px-4 py-3 text-center">
+              <p class="text-lg font-bold course-detail-text">{{ course.sessions|length }}</p>
+              <p class="text-xs font-medium course-detail-muted">جلسة</p>
+            </div>
+            <div class="course-detail-stat rounded-xl border px-4 py-3 text-center">
+              <p class="text-lg font-bold course-detail-text">{{ course.enrolled|length }}</p>
+              <p class="text-xs font-medium course-detail-muted">مشترك</p>
+            </div>
+            <div class="course-detail-stat rounded-xl border px-4 py-3 text-center">
+              <p class="text-lg font-bold course-detail-text">{{ course.capacity or "—" }}</p>
+              <p class="text-xs font-medium course-detail-muted">سعة</p>
+            </div>
+            <div class="course-detail-stat rounded-xl border px-4 py-3 text-center">
+              <p class="text-lg font-bold course-detail-text">{{ course.attachments|length }}</p>
+              <p class="text-xs font-medium course-detail-muted">مرفق</p>
+            </div>
+          </div>
+
+          {% if course.tags %}
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            {% for tag in course.tags %}
+            <span class="course-detail-tag rounded-full px-3 py-1 text-xs font-medium">{{ tag }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mt-8 course-detail-tabs-wrap" role="tablist" aria-label="تبويبات تفاصيل الدورة">
+      <div class="course-detail-tabs-bar flex gap-1 rounded-xl p-1.5 border" role="presentation">
+        <button type="button" class="tcd-tab tcd-tab-active flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-200" data-tab="materials" role="tab" aria-selected="true" aria-controls="panel-materials">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6"/></svg>
+          <span>الملفات</span>
+          <span class="course-detail-tab-badge rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums leading-none">{{ course.attachments|length }}</span>
+        </button>
+        <button type="button" class="tcd-tab flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-200" data-tab="sessions" role="tab" aria-selected="false" aria-controls="panel-sessions">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>الجلسات</span>
+          <span class="course-detail-tab-badge rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums leading-none">{{ course.sessions|length }}</span>
+        </button>
+        <button type="button" class="tcd-tab flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-200" data-tab="enrolled" role="tab" aria-selected="false" aria-controls="panel-enrolled">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>المشتركين</span>
+          <span class="course-detail-tab-badge rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums leading-none">{{ course.enrolled|length }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel: Files -->
+    <div id="panel-materials" class="tcd-panel tcd-panel-active course-detail-panel theme-card mt-4 rounded-2xl overflow-hidden" role="tabpanel" aria-labelledby="tab-materials">
+      <div class="px-6 py-3 border-b flex items-center justify-between gap-4" style="border-color: var(--border);">
+        <span class="course-detail-muted text-sm">مرفقات الدورة</span>
+        <div class="flex items-center gap-2">
+          <input type="file" id="course-add-file-input" accept=".pdf,.png,.jpg,.jpeg,.zip" class="hidden" aria-label="اختر ملف">
+          <button type="button" id="btn-add-file" class="theme-btn-primary inline-flex min-h-[36px] items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:opacity-90 active:scale-[0.97]">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            إضافة ملف
+          </button>
+        </div>
+      </div>
+      <ul id="course-attachments-list" class="course-detail-list divide-y">
+        {% for att in course.attachments %}
+        <li class="course-detail-list-item group flex items-center justify-between gap-4 px-6 py-4 transition-colors" data-attachment-id="{{ att.id }}">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="course-detail-list-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v6h6"/></svg>
+            </span>
+            <div class="min-w-0">
+              <p class="course-detail-text truncate text-sm font-medium">{{ att.filename }}</p>
+              <p class="course-detail-muted text-xs">{{ (att.size / 1024)|round(1) if att.size else 0 }} KB</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="{{ att.download_url }}" target="_blank" download rel="noopener" class="theme-input inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition-all duration-200 hover:opacity-90 active:scale-[0.97]" aria-label="تحميل {{ att.filename }}">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              تحميل
+            </a>
+            <button type="button" class="btn-delete-attachment theme-input inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition-all duration-200 hover:opacity-90 active:scale-[0.97] text-red-600 border-red-200 dark:border-red-800" data-id="{{ att.id }}" aria-label="حذف {{ att.filename }}">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              حذف
+            </button>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <div id="materials-empty" class="course-detail-empty flex flex-col items-center justify-center py-16 text-center" {% if course.attachments %}style="display:none"{% endif %}>
+        <span class="course-detail-empty-icon flex h-14 w-14 items-center justify-center rounded-2xl" aria-hidden="true">
+          <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 2v6h6"/></svg>
+        </span>
+        <p class="course-detail-text mt-4 text-sm font-medium">لا توجد ملفات مرفقة</p>
+        <p class="course-detail-muted mt-1 text-sm">لم يتم إرفاق أي ملفات حتى الآن.</p>
+      </div>
+    </div>
+
+    <!-- Panel: Sessions -->
+    <div id="panel-sessions" class="tcd-panel course-detail-panel theme-card mt-4 rounded-2xl overflow-hidden" role="tabpanel" aria-labelledby="tab-sessions">
+      <div id="session-toast" class="mx-4 mt-3 px-4 py-2 rounded-lg text-sm font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 hidden" role="status" aria-live="polite"></div>
+      <div class="px-6 py-3 border-b flex items-center justify-between gap-4" style="border-color: var(--border);">
+        <span class="course-detail-muted text-sm">جلسات الدورة</span>
+        <button type="button" id="btn-add-session" class="theme-btn-primary inline-flex min-h-[36px] items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition-all duration-200 hover:opacity-90 active:scale-[0.97]">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          إضافة جلسة
+        </button>
+      </div>
+      <div id="sessions-table-wrap" class="overflow-x-auto" {% if not course.sessions %}style="display:none"{% endif %}>
+        <table class="course-detail-table w-full text-right" role="table">
+          <thead>
+            <tr class="course-detail-thead">
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">التاريخ</th>
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">البداية</th>
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">النهاية</th>
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">القاعة</th>
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="course-sessions-tbody" class="course-detail-tbody">
+            {% for s in course.sessions %}
+            <tr class="course-detail-tr transition-colors" data-session-id="{{ s.id }}">
+              <td class="course-detail-td px-6 py-3.5 text-sm font-semibold whitespace-nowrap" data-col="session_date">{{ s.session_date or "—" }}</td>
+              <td class="course-detail-td px-6 py-3.5 text-sm whitespace-nowrap" data-col="start_time">{{ s.start_time or "—" }}</td>
+              <td class="course-detail-td px-6 py-3.5 text-sm whitespace-nowrap" data-col="end_time">{{ s.end_time or "—" }}</td>
+              <td class="course-detail-td px-6 py-3.5 text-sm whitespace-nowrap" data-col="room_name">{{ s.room_name or "—" }}</td>
+              <td class="course-detail-td px-6 py-3.5 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <button type="button" class="btn-edit-session theme-input inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:opacity-90" data-id="{{ s.id }}" data-date="{{ s.session_date }}" data-start="{{ s.start_time }}" data-end="{{ s.end_time }}" data-room-id="{{ s.room_id }}">تعديل</button>
+                  <button type="button" class="btn-delete-session theme-input inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all hover:opacity-90 text-red-600 border-red-200 dark:border-red-800" data-id="{{ s.id }}">حذف</button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div id="sessions-empty" class="course-detail-empty flex flex-col items-center justify-center py-16 text-center" {% if course.sessions %}style="display:none"{% endif %}>
+        <span class="course-detail-empty-icon flex h-14 w-14 items-center justify-center rounded-2xl" aria-hidden="true">
+          <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke-width="1.5"/><line x1="16" y1="2" x2="16" y2="6" stroke-width="1.5"/><line x1="8" y1="2" x2="8" y2="6" stroke-width="1.5"/><line x1="3" y1="10" x2="21" y2="10" stroke-width="1.5"/></svg>
+        </span>
+        <p class="course-detail-text mt-4 text-sm font-medium">لا توجد جلسات محددة</p>
+        <p class="course-detail-muted mt-1 text-sm">لم يتم تحديد أي جلسات حتى الآن.</p>
+      </div>
+    </div>
+
+    <!-- Modal: Add/Edit Session -->
+    <div id="modal-session" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-session-title">
+      <div class="absolute inset-0 bg-black/50" id="modal-session-backdrop"></div>
+      <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-md rounded-2xl theme-card shadow-xl border p-6" style="border-color: var(--border); background: var(--card-bg);">
+          <h2 id="modal-session-title" class="course-detail-title text-lg font-bold mb-4">إضافة جلسة</h2>
+          <div id="modal-session-error" class="hidden mb-4 p-3 rounded-lg text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-400" role="alert"></div>
+          <form id="form-session" class="space-y-4" novalidate>
+            <input type="hidden" id="session-edit-id" value="">
+            <div>
+              <label for="session-date" class="block text-sm font-medium course-detail-text mb-1">التاريخ</label>
+              <input type="date" id="session-date" name="session_date" class="w-full theme-input rounded-lg border px-3 py-2 text-sm" style="border-color: var(--border);">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label for="session-start" class="block text-sm font-medium course-detail-text mb-1">وقت البداية</label>
+                <input type="time" id="session-start" name="start_time" class="w-full theme-input rounded-lg border px-3 py-2 text-sm" style="border-color: var(--border);">
+              </div>
+              <div>
+                <label for="session-end" class="block text-sm font-medium course-detail-text mb-1">وقت النهاية</label>
+                <input type="time" id="session-end" name="end_time" class="w-full theme-input rounded-lg border px-3 py-2 text-sm" style="border-color: var(--border);">
+              </div>
+            </div>
+            <div>
+              <label for="session-room" class="block text-sm font-medium course-detail-text mb-1">القاعة</label>
+              <select id="session-room" name="room_id" class="w-full theme-input rounded-lg border px-3 py-2 text-sm" style="border-color: var(--border);">
+                <option value="">اختر القاعة</option>
+                {% for r in (rooms or []) %}
+                <option value="{{ r.id }}">{{ r.room_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mt-6 flex gap-3 justify-end">
+              <button type="button" id="modal-session-cancel" class="theme-input min-h-[40px] rounded-lg px-4 py-2 text-sm font-semibold">إلغاء</button>
+              <button type="submit" id="modal-session-submit" class="theme-btn-primary min-h-[40px] rounded-lg px-4 py-2 text-sm font-semibold">حفظ</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel: Enrolled -->
+    <div id="panel-enrolled" class="tcd-panel course-detail-panel theme-card mt-4 rounded-2xl overflow-hidden" role="tabpanel" aria-labelledby="tab-enrolled">
+      {% if course.enrolled %}
+      {% if not course_ended %}
+      <div class="course-detail-banner-warning px-6 py-3">
+        <p class="flex items-center gap-2 text-sm">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          تحديد نتيجة الاجتياز متاح بعد انتهاء الدورة.
+        </p>
+      </div>
+      {% endif %}
+      <div class="overflow-x-auto">
+        <table class="course-detail-table w-full text-right" role="table">
+          <thead>
+            <tr class="course-detail-thead">
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">الاسم</th>
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">البريد الإلكتروني</th>
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">تاريخ التسجيل</th>
+              <th class="course-detail-th px-6 py-3.5 text-xs font-bold uppercase tracking-wider">النتيجة</th>
+            </tr>
+          </thead>
+          <tbody class="course-detail-tbody">
+            {% for e in course.enrolled %}
+            <tr class="course-detail-tr transition-colors" data-enrollment-id="{{ e.id }}">
+              <td class="course-detail-td px-6 py-3.5">
+                <div class="flex items-center gap-3">
+                  <span class="course-detail-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold">{{ e.name[:1] }}</span>
+                  <span class="course-detail-text text-sm font-semibold">{{ e.name }}</span>
+                </div>
+              </td>
+              <td class="course-detail-td course-detail-muted px-6 py-3.5 text-sm whitespace-nowrap" dir="ltr">{{ e.email }}</td>
+              <td class="course-detail-td course-detail-muted px-6 py-3.5 text-sm whitespace-nowrap">{{ e.enrolled_at }}</td>
+              <td class="course-detail-td px-6 py-3.5 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <select class="result-select theme-input min-h-[36px] rounded-lg border text-sm font-medium px-3 py-1.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1
+                    {% if not course_ended %}
+                      course-detail-select-disabled cursor-not-allowed
+                    {% elif e.result == 'passed' %}
+                      course-detail-select-passed
+                    {% elif e.result == 'failed' %}
+                      course-detail-select-failed
+                    {% else %}
+                      course-detail-select-default
+                    {% endif %}"
+                    data-eid="{{ e.id }}"
+                    {% if not course_ended %}disabled{% endif %}>
+                    <option value="">— لم يحدد —</option>
+                    <option value="passed" {% if e.result == 'passed' %}selected{% endif %}>اجتاز</option>
+                    <option value="failed" {% if e.result == 'failed' %}selected{% endif %}>لم يجتاز</option>
+                  </select>
+                  <span class="result-status hidden text-xs font-medium"></span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="course-detail-empty flex flex-col items-center justify-center py-16 text-center">
+        <span class="course-detail-empty-icon flex h-14 w-14 items-center justify-center rounded-2xl" aria-hidden="true">
+          <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </span>
+        <p class="course-detail-text mt-4 text-sm font-medium">لا يوجد مشتركون</p>
+        <p class="course-detail-muted mt-1 text-sm">لم يسجل أي متدرب في هذه الدورة حتى الآن.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Back button -->
+    <div class="mt-8">
+      <a href="{{ url_for('trainer_dashboard') }}#section-my-courses" class="theme-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98]">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        العودة لدوراتي
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<style>
+  /* Page & layout */
+  .course-detail-page { background: var(--bg); color: var(--text); }
+  .course-detail-breadcrumb,
+  .course-detail-muted { color: var(--muted); }
+  .course-detail-link,
+  .course-detail-text { color: var(--text); }
+  .course-detail-link:hover { color: var(--color-primary-start); }
+  .course-detail-thumb { background: var(--card-bg); }
+  .course-detail-title { color: var(--text); }
+  .course-detail-chip { background: var(--card-bg); color: var(--text); border: 1px solid var(--border); }
+  .course-detail-stat { border-color: var(--border); background: var(--card-bg); color: var(--text); }
+  .course-detail-tag { background: rgba(99, 102, 241, 0.12); color: var(--color-primary-start); border: 1px solid rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] .course-detail-tag { background: rgba(99, 102, 241, 0.2); border-color: rgba(99, 102, 241, 0.35); }
+  /* Tabs bar */
+  .course-detail-tabs-bar { background: var(--card-bg); border-color: var(--border); }
+  .tcd-tab { color: var(--muted); background: transparent; transition: color var(--transition), background var(--transition); }
+  .tcd-tab:hover { color: var(--text); background: var(--glass-bg); }
+  .tcd-tab.tcd-tab-active { color: var(--text); background: var(--card-bg); box-shadow: var(--shadow-sm); border: 1px solid var(--border); }
+  .course-detail-tab-badge { background: var(--muted); color: var(--bg); }
+  .tcd-tab.tcd-tab-active .course-detail-tab-badge { background: var(--color-primary-start); color: #fff; }
+  /* Lists & panels */
+  .course-detail-list { border-color: var(--border); }
+  .course-detail-list-item:hover { background: var(--glass-bg); }
+  .course-detail-list-icon { background: var(--card-bg); color: var(--muted); border: 1px solid var(--border); }
+  .course-detail-panel.theme-card { border: 1px solid var(--border); }
+  /* Table */
+  .course-detail-table { border-color: var(--border); }
+  .course-detail-thead { border-color: var(--border); background: var(--card-bg); }
+  .course-detail-th { color: var(--muted); border-color: var(--border); }
+  .course-detail-tbody { border-color: var(--border); }
+  .course-detail-tr { border-color: var(--border); }
+  .course-detail-tr:hover { background: var(--glass-bg); }
+  .course-detail-td { border-color: var(--border); color: var(--text); }
+  .course-detail-empty-icon { background: var(--card-bg); color: var(--muted); border: 1px solid var(--border); }
+  .course-detail-select-disabled { background: var(--card-bg) !important; border-color: var(--border) !important; color: var(--muted) !important; cursor: not-allowed; }
+  .course-detail-select-default { border-color: var(--border); background: var(--card-bg); color: var(--text); }
+  .course-detail-select-passed { border-color: var(--success); background: rgba(16, 185, 129, 0.12); color: var(--success); }
+  [data-theme="dark"] .course-detail-select-passed { background: rgba(16, 185, 129, 0.2); }
+  .course-detail-select-passed:focus { --tw-ring-color: var(--success); }
+  .course-detail-select-failed { border-color: var(--danger); background: rgba(239, 68, 68, 0.12); color: var(--danger); }
+  [data-theme="dark"] .course-detail-select-failed { background: rgba(239, 68, 68, 0.2); }
+  .course-detail-select-failed:focus { --tw-ring-color: var(--danger); }
+  .course-detail-result-status { font-size: 0.75rem; font-weight: 500; }
+  .course-detail-result-status-muted { color: var(--muted); }
+  .course-detail-result-status-success { color: var(--success); }
+  .course-detail-result-status-error { color: var(--danger); }
+  /* Status badge (theme tokens) */
+  .course-detail-status-pending { background: var(--warning); color: #fff; }
+  .course-detail-status-approved { background: var(--success); color: #fff; }
+  .course-detail-status-draft { background: var(--muted); color: var(--bg); }
+  .course-detail-status-rejected { background: var(--danger); color: #fff; }
+  .course-detail-status-pending .course-detail-status-dot,
+  .course-detail-status-approved .course-detail-status-dot,
+  .course-detail-status-rejected .course-detail-status-dot { background: rgba(255,255,255,0.6); }
+  .course-detail-status-draft .course-detail-status-dot { background: rgba(255,255,255,0.5); }
+  /* Warning banner */
+  .course-detail-banner-warning { background: rgba(245, 158, 11, 0.12); border-bottom: 1px solid rgba(245, 158, 11, 0.35); color: var(--warning); }
+  [data-theme="dark"] .course-detail-banner-warning { background: rgba(245, 158, 11, 0.15); border-bottom-color: rgba(245, 158, 11, 0.4); }
+  /* Enrolled avatar */
+  .course-detail-avatar { background: rgba(99, 102, 241, 0.15); color: var(--color-primary-start); }
+  [data-theme="dark"] .course-detail-avatar { background: rgba(99, 102, 241, 0.25); color: #a5b4fc; }
+  /* Tab panels */
+  .tcd-panel { display: none; }
+  .tcd-panel.tcd-panel-active { display: block; animation: tcdFade 0.25s ease; }
+  @keyframes tcdFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .tcd-panel.tcd-panel-active { animation: none; } .tcd-tab { transition: none; } }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var tabs = document.querySelectorAll(".tcd-tab");
+  var panels = document.querySelectorAll(".tcd-panel");
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var id = tab.getAttribute("data-tab");
+      tabs.forEach(function (t) { t.classList.remove("tcd-tab-active"); t.setAttribute("aria-selected", "false"); });
+      panels.forEach(function (p) { p.classList.remove("tcd-panel-active"); });
+      tab.classList.add("tcd-tab-active");
+      tab.setAttribute("aria-selected", "true");
+      var panel = document.getElementById("panel-" + id);
+      if (panel) panel.classList.add("tcd-panel-active");
+    });
+    tab.addEventListener("keydown", function (e) {
+      var idx = Array.from(tabs).indexOf(tab);
+      if (e.key === "ArrowLeft" && idx < tabs.length - 1) { tabs[idx + 1].focus(); tabs[idx + 1].click(); }
+      if (e.key === "ArrowRight" && idx > 0) { tabs[idx - 1].focus(); tabs[idx - 1].click(); }
+    });
+  });
+
+  var csrfToken = {{ csrf_token | tojson }};
+  var courseId = {{ course.id }};
+  var resultUrl = "/trainer/courses/" + courseId + "/enrollment-result";
+  var attachmentsUrl = "/trainer/courses/" + courseId + "/attachments";
+  var sessionsUrl = "/trainer/courses/" + courseId + "/sessions";
+  var rooms = {{ (rooms or []) | tojson }};
+
+  function updateTabBadge(tabKey, count) {
+    var tab = document.querySelector('[data-tab="' + tabKey + '"]');
+    if (tab) {
+      var badge = tab.querySelector(".course-detail-tab-badge");
+      if (badge) badge.textContent = count;
+    }
+  }
+
+  // ——— Files: Add ———
+  var addFileInput = document.getElementById("course-add-file-input");
+  var addFileBtn = document.getElementById("btn-add-file");
+  if (addFileBtn && addFileInput) {
+    addFileBtn.addEventListener("click", function () { addFileInput.click(); });
+    addFileInput.addEventListener("change", function () {
+      var file = addFileInput.files && addFileInput.files[0];
+      if (!file) return;
+      var fd = new FormData();
+      fd.append("file", file);
+      fd.append("csrf_token", csrfToken);
+      addFileBtn.disabled = true;
+      fetch(attachmentsUrl, { method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          addFileBtn.disabled = false;
+          addFileInput.value = "";
+          if (data.ok && data.attachment) {
+            var list = document.getElementById("course-attachments-list");
+            var empty = document.getElementById("materials-empty");
+            if (empty) empty.style.display = "none";
+            var sizeKb = data.attachment.size ? (data.attachment.size / 1024).toFixed(1) : "0";
+            var li = document.createElement("li");
+            li.className = "course-detail-list-item group flex items-center justify-between gap-4 px-6 py-4 transition-colors";
+            li.setAttribute("data-attachment-id", data.attachment.id);
+            li.innerHTML = '<div class="flex items-center gap-3 min-w-0">' +
+              '<span class="course-detail-list-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors">' +
+              '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v6h6"/></svg></span>' +
+              '<div class="min-w-0"><p class="course-detail-text truncate text-sm font-medium">' + (data.attachment.filename || "ملف") + '</p>' +
+              '<p class="course-detail-muted text-xs">' + sizeKb + ' KB</p></div></div>' +
+              '<div class="flex items-center gap-2 shrink-0">' +
+              '<a href="' + (data.attachment.download_url || "#") + '" target="_blank" download rel="noopener" class="theme-input inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm">تحميل</a>' +
+              '<button type="button" class="btn-delete-attachment theme-input inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 border-red-200 dark:border-red-800" data-id="' + data.attachment.id + '">حذف</button></div>';
+            list.appendChild(li);
+            list.style.display = "";
+            bindDeleteAttachment(li.querySelector(".btn-delete-attachment"));
+            updateTabBadge("materials", list.querySelectorAll("li").length);
+          } else {
+            alert(data.message || "فشل رفع الملف.");
+          }
+        })
+        .catch(function () { addFileBtn.disabled = false; addFileInput.value = ""; alert("خطأ في الاتصال."); });
+    });
+  }
+
+  function bindDeleteAttachment(btn) {
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var id = btn.getAttribute("data-id");
+      if (!id || !confirm("حذف هذا المرفق؟")) return;
+      fetch(attachmentsUrl + "/" + id, { method: "DELETE", headers: { "X-CSRF-Token": csrfToken } })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            var li = btn.closest("li");
+            if (li) {
+              li.remove();
+              var list = document.getElementById("course-attachments-list");
+              var count = list ? list.querySelectorAll("li").length : 0;
+              updateTabBadge("materials", count);
+              if (count === 0) {
+                var empty = document.getElementById("materials-empty");
+                if (empty) empty.style.display = "";
+              }
+            }
+          } else {
+            alert(data.message || "فشل الحذف.");
+          }
+        })
+        .catch(function () { alert("خطأ في الاتصال."); });
+    });
+  }
+  document.querySelectorAll(".btn-delete-attachment").forEach(bindDeleteAttachment);
+
+  // ——— Sessions: Modal ———
+  var modalSession = document.getElementById("modal-session");
+  var modalSessionError = document.getElementById("modal-session-error");
+  var formSession = document.getElementById("form-session");
+  var sessionEditId = document.getElementById("session-edit-id");
+  var sessionDate = document.getElementById("session-date");
+  var sessionStart = document.getElementById("session-start");
+  var sessionEnd = document.getElementById("session-end");
+  var sessionRoom = document.getElementById("session-room");
+
+  function showSessionModal(editRow) {
+    if (modalSessionError) { modalSessionError.classList.add("hidden"); modalSessionError.textContent = ""; }
+    var title = document.getElementById("modal-session-title");
+    if (title) title.textContent = editRow ? "تعديل جلسة" : "إضافة جلسة";
+    if (sessionEditId) sessionEditId.value = editRow ? editRow.id : "";
+    if (sessionDate) sessionDate.value = editRow ? (editRow.session_date || "") : "";
+    if (sessionStart) sessionStart.value = editRow ? (editRow.start_time || "") : "";
+    if (sessionEnd) sessionEnd.value = editRow ? (editRow.end_time || "") : "";
+    if (sessionRoom) sessionRoom.value = editRow && editRow.room_id ? String(editRow.room_id) : "";
+    if (modalSession) { modalSession.classList.remove("hidden"); modalSession.classList.add("flex"); }
+  }
+
+  function hideSessionModal() {
+    if (modalSession) { modalSession.classList.add("hidden"); modalSession.classList.remove("flex"); }
+    if (modalSessionError) { modalSessionError.classList.add("hidden"); modalSessionError.textContent = ""; }
+  }
+
+  function showSessionError(msg) {
+    if (modalSessionError) { modalSessionError.textContent = msg || ""; modalSessionError.classList.remove("hidden"); }
+  }
+
+  var sessionToastTimer = null;
+  function showSessionToast(msg) {
+    var el = document.getElementById("session-toast");
+    if (!el) return;
+    if (sessionToastTimer) { clearTimeout(sessionToastTimer); sessionToastTimer = null; }
+    el.textContent = msg || "";
+    el.classList.remove("hidden");
+    sessionToastTimer = setTimeout(function () { el.classList.add("hidden"); sessionToastTimer = null; }, 3500);
+  }
+
+  if (document.getElementById("modal-session-backdrop")) document.getElementById("modal-session-backdrop").addEventListener("click", hideSessionModal);
+  if (document.getElementById("modal-session-cancel")) document.getElementById("modal-session-cancel").addEventListener("click", hideSessionModal);
+
+  document.getElementById("btn-add-session").addEventListener("click", function () { showSessionModal(null); });
+
+  var sessionFormSubmitting = false;
+  function submitSessionForm(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (sessionFormSubmitting) return;
+    var id = sessionEditId && sessionEditId.value ? sessionEditId.value.trim() : "";
+    var date = sessionDate && sessionDate.value ? sessionDate.value.trim() : "";
+    var start = sessionStart && sessionStart.value ? sessionStart.value.trim() : "";
+    var end = sessionEnd && sessionEnd.value ? sessionEnd.value.trim() : "";
+    var roomId = sessionRoom && sessionRoom.value ? sessionRoom.value : "";
+    if (!date || !start || !end || !roomId) { showSessionError("يرجى تعبئة جميع الحقول."); return; }
+    sessionFormSubmitting = true;
+    var payload = { session_date: date, start_time: start, end_time: end, room_id: parseInt(roomId, 10) };
+    var url = id ? sessionsUrl + "/" + id : sessionsUrl;
+    var method = id ? "PUT" : "POST";
+    fetch(url, { method: method, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }).catch(function () { return { status: r.status, data: {} }; }); })
+      .then(function (res) {
+        if (res.data.ok && res.data.session) {
+          var s = res.data.session;
+          var sid = typeof s.id === "number" ? String(s.id) : (s.id || "");
+          var tbody = document.getElementById("course-sessions-tbody");
+          var tableWrap = document.getElementById("sessions-table-wrap");
+          var empty = document.getElementById("sessions-empty");
+          if (empty) empty.style.display = "none";
+          if (tableWrap) tableWrap.style.display = "";
+          if (id) {
+            var row = tbody && tbody.querySelector('tr[data-session-id="' + id + '"]');
+            if (row) {
+              var dc = row.querySelector('[data-col="session_date"]'); if (dc) dc.textContent = s.session_date || "—";
+              var st = row.querySelector('[data-col="start_time"]'); if (st) st.textContent = s.start_time || "—";
+              var en = row.querySelector('[data-col="end_time"]'); if (en) en.textContent = s.end_time || "—";
+              var rn = row.querySelector('[data-col="room_name"]'); if (rn) rn.textContent = s.room_name || "—";
+              var eb = row.querySelector(".btn-edit-session"); if (eb) { eb.setAttribute("data-date", s.session_date || ""); eb.setAttribute("data-start", s.start_time || ""); eb.setAttribute("data-end", s.end_time || ""); eb.setAttribute("data-room-id", (s.room_id != null ? String(s.room_id) : "")); }
+            }
+          } else {
+            var tr = document.createElement("tr");
+            tr.className = "course-detail-tr transition-colors";
+            tr.setAttribute("data-session-id", sid);
+            tr.innerHTML = '<td class="course-detail-td px-6 py-3.5 text-sm font-semibold whitespace-nowrap" data-col="session_date">' + (s.session_date || "—") + '</td>' +
+              '<td class="course-detail-td px-6 py-3.5 text-sm whitespace-nowrap" data-col="start_time">' + (s.start_time || "—") + '</td>' +
+              '<td class="course-detail-td px-6 py-3.5 text-sm whitespace-nowrap" data-col="end_time">' + (s.end_time || "—") + '</td>' +
+              '<td class="course-detail-td px-6 py-3.5 text-sm whitespace-nowrap" data-col="room_name">' + (s.room_name || "—") + '</td>' +
+              '<td class="course-detail-td px-6 py-3.5 whitespace-nowrap"><div class="flex items-center gap-2">' +
+              '<button type="button" class="btn-edit-session theme-input inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold" data-id="' + sid + '" data-date="' + (s.session_date || "") + '" data-start="' + (s.start_time || "") + '" data-end="' + (s.end_time || "") + '" data-room-id="' + (s.room_id != null ? String(s.room_id) : "") + '">تعديل</button>' +
+              '<button type="button" class="btn-delete-session theme-input inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 border-red-200 dark:border-red-800" data-id="' + sid + '">حذف</button></div></td>';
+            if (tbody) tbody.appendChild(tr);
+            bindSessionRow(tr);
+          }
+          updateTabBadge("sessions", tbody ? tbody.querySelectorAll("tr").length : 0);
+          hideSessionModal();
+          showSessionToast(id ? "تم تحديث الجلسة بنجاح." : "تمت إضافة الجلسة بنجاح.");
+        } else if (res.status === 409 || (res.data.error === "conflict")) {
+          showSessionError(res.data.message || "تعارض: القاعة محجوزة في هذا التوقيت.");
+        } else {
+          showSessionError(res.data.message || "فشل الحفظ.");
+        }
+      })
+      .catch(function () { showSessionError("خطأ في الاتصال."); })
+      .finally(function () { sessionFormSubmitting = false; });
+    return false;
+  }
+
+  if (formSession) formSession.addEventListener("submit", submitSessionForm);
+  var btnSessionSubmit = document.getElementById("modal-session-submit");
+  if (btnSessionSubmit) btnSessionSubmit.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); submitSessionForm(ev); });
+
+  function bindSessionRow(tr) {
+    if (!tr) return;
+    var editBtn = tr.querySelector(".btn-edit-session");
+    var deleteBtn = tr.querySelector(".btn-delete-session");
+    if (editBtn) editBtn.addEventListener("click", function () {
+      showSessionModal({ id: editBtn.getAttribute("data-id"), session_date: editBtn.getAttribute("data-date"), start_time: editBtn.getAttribute("data-start"), end_time: editBtn.getAttribute("data-end"), room_id: editBtn.getAttribute("data-room-id") });
+    });
+    if (deleteBtn) deleteBtn.addEventListener("click", function () {
+      var sid = deleteBtn.getAttribute("data-id");
+      if (!sid || !confirm("حذف هذه الجلسة؟")) return;
+      fetch(sessionsUrl + "/" + sid, { method: "DELETE", headers: { "X-CSRF-Token": csrfToken } })
+        .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
+        .then(function (res) {
+          if (res.data.ok) {
+            tr.remove();
+            var tbody = document.getElementById("course-sessions-tbody");
+            var count = tbody ? tbody.querySelectorAll("tr").length : 0;
+            updateTabBadge("sessions", count);
+            if (count === 0) {
+              var wrap = document.getElementById("sessions-table-wrap");
+              var empty = document.getElementById("sessions-empty");
+              if (wrap) wrap.style.display = "none";
+              if (empty) empty.style.display = "";
+            }
+          } else {
+            alert(res.data.message || "لا يمكن حذف الجلسة لأنها مرتبطة بسجلات حضور.");
+          }
+        })
+        .catch(function () { alert("خطأ في الاتصال."); });
+    });
+  }
+  document.querySelectorAll("#course-sessions-tbody tr").forEach(bindSessionRow);
+
+  function applySelectStyle(sel) {
+    sel.classList.remove("course-detail-select-passed", "course-detail-select-failed", "course-detail-select-default");
+    var v = sel.value;
+    if (v === "passed") sel.classList.add("course-detail-select-passed");
+    else if (v === "failed") sel.classList.add("course-detail-select-failed");
+    else sel.classList.add("course-detail-select-default");
+  }
+
+  document.querySelectorAll(".result-select:not([disabled])").forEach(function (sel) {
+    sel.addEventListener("change", function () {
+      var eid = sel.getAttribute("data-eid");
+      var val = sel.value;
+      var statusEl = sel.parentElement.querySelector(".result-status");
+      sel.disabled = true;
+      sel.classList.add("opacity-60");
+      if (statusEl) { statusEl.textContent = "جارٍ الحفظ..."; statusEl.className = "result-status course-detail-result-status course-detail-result-status-muted"; statusEl.classList.remove("hidden"); }
+
+      fetch(resultUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ enrollment_id: parseInt(eid), result: val })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        sel.disabled = false;
+        sel.classList.remove("opacity-60");
+        applySelectStyle(sel);
+        if (data.ok) {
+          if (statusEl) { statusEl.textContent = "✓ تم الحفظ"; statusEl.className = "result-status course-detail-result-status course-detail-result-status-success"; statusEl.classList.remove("hidden"); }
+          setTimeout(function () { if (statusEl) statusEl.classList.add("hidden"); }, 2000);
+        } else {
+          if (statusEl) { statusEl.textContent = data.message || "خطأ في الحفظ"; statusEl.className = "result-status course-detail-result-status course-detail-result-status-error"; statusEl.classList.remove("hidden"); }
+        }
+      })
+      .catch(function () {
+        sel.disabled = false;
+        sel.classList.remove("opacity-60");
+        if (statusEl) { statusEl.textContent = "خطأ في الاتصال"; statusEl.className = "result-status course-detail-result-status course-detail-result-status-error"; statusEl.classList.remove("hidden"); }
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

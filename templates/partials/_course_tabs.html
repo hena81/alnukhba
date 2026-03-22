@@ -1,0 +1,93 @@
+{# FILE: templates/partials/_course_tabs.html #}
+<div class="cd-tabs-wrapper theme-tabs">
+  <div class="cd-tabs" role="tablist" aria-label="تبويبات تفاصيل الدورة">
+    <div class="cd-tabs-indicator" aria-hidden="true"></div>
+    <button type="button" class="cd-tab cd-tab-active" role="tab" id="tab-info" aria-selected="true" aria-controls="panel-info" data-tab="info">
+      <span class="cd-tab-icon">�</span>
+      <span>معلومات الدورة</span>
+    </button>
+    <button type="button" class="cd-tab" role="tab" id="tab-materials" aria-selected="false" aria-controls="panel-materials" data-tab="materials">
+      <span class="cd-tab-icon">📚</span>
+      <span>المواد التعليمية</span>
+    </button>
+    <button type="button" class="cd-tab" role="tab" id="tab-rating" aria-selected="false" aria-controls="panel-rating" data-tab="rating">
+      <span class="cd-tab-icon">⭐</span>
+      <span>تقييم الدورة</span>
+    </button>
+  </div>
+</div>
+
+<div class="cd-tab-panels theme-tab-panels">
+  <div id="panel-info" class="cd-tab-panel cd-tab-panel-active" role="tabpanel" aria-labelledby="tab-info">
+    <div class="cd-info-panel">
+      <h2 class="theme-heading">معلومات الدورة</h2>
+      <p class="theme-muted cd-info-desc">{{ course.full_description or course.short_description or "لا توجد وصف مفصل." }}</p>
+      <div class="cd-info-meta">
+        <p><strong>تاريخ البدء:</strong> {{ course.start_date or "—" }}</p>
+        <p><strong>تاريخ الانتهاء:</strong> {{ course.end_date or "—" }}</p>
+        <p><strong>عدد الجلسات:</strong> {{ course.sessions_count }}</p>
+        {% if course.attendance_method %}
+        <p><strong>طريقة الحضور:</strong>
+          {% if course.attendance_method == 'in_person' %}حضوري
+          {% elif course.attendance_method == 'online' %}عبر الانترنت
+          {% else %}{{ course.attendance_method }}{% endif %}
+        </p>
+        {% endif %}
+      </div>
+
+      {% if course.sessions and course.sessions|length > 0 %}
+      <div class="cd-sessions-section mt-6">
+        <h3 class="theme-heading text-lg mb-3">جدول الجلسات</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse rounded-lg overflow-hidden shadow-sm">
+            <thead>
+              <tr class="bg-gradient-to-l from-[#1e3a5f] to-[#0d9488] text-white">
+                <th class="px-4 py-3 text-right font-semibold first:rounded-tr-lg">#</th>
+                <th class="px-4 py-3 text-right font-semibold">التاريخ</th>
+                <th class="px-4 py-3 text-right font-semibold">الوقت</th>
+                <th class="px-4 py-3 text-right font-semibold">القاعة</th>
+                <th class="px-4 py-3 text-right font-semibold last:rounded-tl-lg">الحالة</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white dark:bg-slate-900">
+              {% for session in course.sessions %}
+              <tr class="border-b border-slate-200 dark:border-slate-700 last:border-b-0">
+                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ loop.index }}</td>
+                <td class="px-4 py-3 text-slate-700 dark:text-slate-200 font-medium" dir="ltr">{{ session.session_date or "—" }}</td>
+                <td class="px-4 py-3 text-slate-600 dark:text-slate-300" dir="ltr">{{ session.start_time or "—" }} - {{ session.end_time or "—" }}</td>
+                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ session.room_name or "—" }}</td>
+                <td class="px-4 py-3">
+                  {% if session.status == 'scheduled' %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400">
+                      <i class="fas fa-clock ml-1"></i> مجدولة
+                    </span>
+                  {% elif session.status == 'completed' %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-400">
+                      <i class="fas fa-check ml-1"></i> منتهية
+                    </span>
+                  {% elif session.status == 'cancelled' %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400">
+                      <i class="fas fa-times ml-1"></i> ملغاة
+                    </span>
+                  {% else %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                      <i class="fas fa-clock ml-1"></i> مجدولة
+                    </span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div id="panel-materials" class="cd-tab-panel" role="tabpanel" aria-labelledby="tab-materials" hidden>
+    {% include "partials/_materials_tab.html" %}
+  </div>
+  <div id="panel-rating" class="cd-tab-panel" role="tabpanel" aria-labelledby="tab-rating" hidden>
+    {% include "partials/_rating_tab.html" %}
+  </div>
+</div>

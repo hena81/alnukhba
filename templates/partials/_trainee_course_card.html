@@ -1,0 +1,62 @@
+{# FILE: templates/partials/_trainee_course_card.html #}
+{# كارت دورة في صفحة دوراتي — يعتمد على متغير course #}
+<article class="theme-card cd-card cd-card-enhanced rounded-xl overflow-hidden" data-course-id="{{ course.id }}" role="article">
+  <a href="{{ url_for('trainee_course_detail', course_id=course.id) }}" class="cd-card-link" aria-label="عرض تفاصيل {{ course.title }}">
+    <div class="cd-card-media">
+      {% if course.thumbnail_url %}
+        <img src="{{ course.thumbnail_url }}" alt="{{ course.title }}" class="cd-card-img" loading="lazy">
+      {% else %}
+        <div class="cd-card-img-placeholder">
+          <svg class="cd-placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>دورة</span>
+        </div>
+      {% endif %}
+      <div class="cd-card-overlay"></div>
+      <span class="cd-badge cd-badge-{{ course.time_state }}">
+        {% if course.time_state == 'active' %}
+          <span class="cd-badge-dot"></span>
+        {% endif %}
+        {{ course.status_label }}
+      </span>
+      <div class="cd-card-actions-hint">
+        <span>عرض التفاصيل</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+    </div>
+    <div class="cd-card-body">
+      <h3 class="cd-card-title">{{ course.title }}</h3>
+      <div class="cd-card-meta-row">
+        <span class="cd-meta-item">
+          <svg class="cd-meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          {{ course.trainer_name or "—" }}
+        </span>
+      </div>
+      <div class="cd-card-dates">
+        <svg class="cd-date-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span>{{ course.start_date or "—" }}</span>
+        <span class="cd-dot">•</span>
+        <span>{{ course.end_date or "—" }}</span>
+      </div>
+      <div class="cd-progress-wrap" role="progressbar" aria-valuenow="{{ course.progress_percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="نسبة التقدم {{ course.progress_percent }}%">
+        <div class="cd-progress-bar">
+          <div class="cd-progress-fill" style="width: {{ course.progress_percent }}%"></div>
+        </div>
+        <div class="cd-progress-labels">
+          <span class="cd-progress-text">{{ course.progress_percent }}% مكتمل</span>
+          {% if course.sessions_count %}
+            <span class="cd-progress-hint">{{ course.sessions_count }} جلسة</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </a>
+  <div class="cd-card-footer">
+    <a href="{{ url_for('trainee_course_detail', course_id=course.id) }}" class="cd-btn cd-btn-detail">عرض التفاصيل</a>
+    {% if course.can_cancel %}
+    <form class="cd-cancel-form" method="post" action="{{ url_for('trainee_enrollment_cancel', enrollment_id=course.enrollment_id) }}" onsubmit="return confirm('هل أنت متأكد من إلغاء الاشتراك في هذه الدورة؟');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="cd-btn cd-btn-cancel">إلغاء الاشتراك</button>
+    </form>
+    {% endif %}
+  </div>
+</article>

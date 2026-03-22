@@ -1,0 +1,188 @@
+{# FILE: templates/trainer_profile.html — الملف الشخصي للمدرب (عرض + تعديل داخل لوحة التحكم) #}
+{% extends "base.html" %}
+{% block title %}الملف الشخصي للمدرب — عالم النخبة{% endblock %}
+
+{% block content %}
+<!-- Header (نفس هيدر لوحة المدرب) -->
+<header class="fixed top-0 right-0 left-0 z-40 bg-primary text-white shadow-lg" role="banner">
+    <div class="container mx-auto px-4 flex items-center justify-between h-16 md:h-20">
+        <div class="flex items-center gap-2">
+            <button type="button" id="sidebar-open" class="p-2 rounded-lg hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-accent" aria-expanded="false" aria-controls="sidebar" aria-label="فتح القائمة">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <a href="{{ url_for('trainer_dashboard') }}" class="flex items-center gap-3" aria-label="لوحة المدرب - عالم النخبة">
+                <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="شعار عالم النخبة للتطوير والتدريب" class="h-14 w-14 md:h-18 md:w-18 object-contain rounded-full bg-white/10 p-1" loading="eager">
+                <span class="font-bold text-sm sm:text-base md:text-lg text-white">عالم النخبة للتطوير والتدريب</span>
+            </a>
+        </div>
+        <span class="text-white/80 text-sm hidden md:inline">{{ current_user.name }}</span>
+    </div>
+</header>
+
+<!-- Sidebar overlay -->
+<div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-50 opacity-0 pointer-events-none transition-opacity duration-300" aria-hidden="true"></div>
+
+<!-- Sidebar - قائمة المدرب -->
+<aside id="sidebar" class="fixed top-0 right-0 w-72 max-w-[85vw] h-full bg-primary text-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col" role="dialog" aria-modal="true" aria-label="قائمة المدرب">
+    <div class="p-4 border-b border-white/10 flex-shrink-0">
+        <div class="flex items-center justify-between">
+            <span class="font-bold text-accent">قائمة المدرب</span>
+            <button type="button" id="sidebar-close" class="p-2 rounded-lg hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-accent" aria-label="إغلاق القائمة">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <p class="mt-2 text-white/90 text-sm md:hidden">{{ current_user.name }}</p>
+    </div>
+    <nav class="p-4 overflow-y-auto flex-1" role="navigation" aria-label="قائمة لوحة المدرب">
+        <ul class="space-y-1">
+            <li><a href="{{ url_for('trainer_profile.trainer_profile_view') }}" class="block px-4 py-3 rounded-lg bg-white/10 transition-colors">بياناتي</a></li>
+            <li><a href="{{ url_for('trainer_dashboard') }}#section-create-course" class="block px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">إنشاء دورة</a></li>
+            <li><a href="{{ url_for('trainer_dashboard') }}#section-my-courses" class="block px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">دوراتي</a></li>
+            <li class="border-t border-white/10 mt-2 pt-2"><a href="{{ url_for('logout') }}" class="block px-4 py-3 rounded-lg hover:bg-red-500/20 text-red-200 transition-colors">خروج</a></li>
+        </ul>
+    </nav>
+</aside>
+
+<!-- Main content: الملف الشخصي للمدرب -->
+<main class="pt-16 md:pt-20 min-h-screen bg-slate-50" role="main">
+    <div class="container mx-auto px-4 py-8">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="mb-6 space-y-2">
+                    {% for cat, msg in messages %}
+                        <li class="p-3 rounded-lg text-sm {% if cat == 'error' %}bg-red-100 text-red-800 border border-red-200{% else %}bg-green-100 text-green-800 border border-green-200{% endif %}">{{ msg }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <h1 class="text-2xl font-bold text-primary mb-6">الملف الشخصي للمدرب</h1>
+
+        <!-- Profile Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden max-w-2xl">
+            <div class="bg-gradient-to-l from-primary to-slate-800 h-24 md:h-28"></div>
+            <div class="px-4 md:px-6 pb-6 -mt-12 md:-mt-14 relative">
+                <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
+                    <div class="flex-shrink-0">
+                        {% if profile.photo_path %}
+                            <img src="{{ url_for('serve_upload', uid=profile.id, filename=profile.photo_path.split('/')[-1]) }}" alt="صورة المدرب" class="w-24 h-24 md:w-28 md:h-28 rounded-xl border-4 border-white shadow-lg object-cover bg-slate-100">
+                        {% else %}
+                            <div class="w-24 h-24 md:w-28 md:h-28 rounded-xl border-4 border-white shadow-lg bg-slate-200 flex items-center justify-center">
+                                <svg class="w-12 h-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex-1 min-w-0 pt-2 sm:pt-0">
+                        <h2 class="text-xl md:text-2xl font-bold text-primary">{{ profile.name }}</h2>
+                        <p class="text-slate-500 text-sm mt-1" dir="ltr">{{ profile.email }}</p>
+                        {% if profile.phone %}<p class="text-slate-600 text-sm mt-1" dir="ltr">{{ profile.phone }}</p>{% endif %}
+                        <button type="button" id="btn-edit-profile" class="mt-3 trainer-btn-primary text-sm">
+                            تعديل الملف الشخصي
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 md:px-6 py-4 border-t border-slate-100 space-y-3">
+                {% if profile.created_at %}
+                <p class="text-slate-500 text-sm">تاريخ الانضمام: <span class="text-slate-700">{{ profile.created_at }}</span></p>
+                {% endif %}
+                {% if profile.updated_at %}
+                <p class="text-slate-500 text-sm">آخر تحديث: <span class="text-slate-700">{{ profile.updated_at }}</span></p>
+                {% endif %}
+                <div class="flex flex-wrap gap-2 pt-2">
+                    {% if profile.cv_path %}
+                    <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.cv_path.split('/')[-1]) }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm hover:bg-slate-200">السيرة الذاتية</a>
+                    {% endif %}
+                    {% if profile.id_card_path %}
+                    <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.id_card_path.split('/')[-1]) }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm hover:bg-slate-200">البطاقة المدنية</a>
+                    {% endif %}
+                    {% if profile.license_path %}
+                    <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.license_path.split('/')[-1]) }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm hover:bg-slate-200">رخصة التدريب</a>
+                    {% endif %}
+                    {% if profile.certificate_path %}
+                    <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.certificate_path.split('/')[-1]) }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm hover:bg-slate-200">شهادة المدرب</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal تعديل الملف الشخصي -->
+<div id="modal-edit-profile" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-edit-profile-title">
+    <div class="absolute inset-0 bg-black/50" data-dismiss="modal-edit-profile" aria-hidden="true"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md max-h-[90vh] overflow-auto bg-white rounded-2xl shadow-xl p-6 mx-4">
+        <h2 id="modal-edit-profile-title" class="text-xl font-bold text-primary mb-4">تعديل الملف الشخصي</h2>
+        <form action="{{ url_for('trainer_profile.trainer_profile_edit') }}" method="post" enctype="multipart/form-data" id="form-edit-profile">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="space-y-3">
+                <label for="edit-name" class="block text-sm font-medium text-slate-700">الاسم <span class="text-red-500">*</span></label>
+                <input type="text" id="edit-name" name="name" value="{{ profile.name }}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary" required minlength="2" maxlength="100" placeholder="الاسم الكامل">
+                <label for="edit-email-display" class="block text-sm font-medium text-slate-700">البريد الإلكتروني</label>
+                <input type="text" id="edit-email-display" value="{{ profile.email }}" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500" readonly dir="ltr" aria-readonly="true">
+                <p class="text-xs text-slate-400">لا يمكن تغيير البريد الإلكتروني.</p>
+                <label for="edit-phone" class="block text-sm font-medium text-slate-700">رقم الهاتف</label>
+                <input type="text" id="edit-phone" name="phone" value="{{ profile.phone }}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary" dir="ltr" pattern="[0-9]{8}" maxlength="8" placeholder="8 أرقام">
+                <p class="text-xs text-slate-400">8 أرقام فقط (اختياري).</p>
+                <label for="edit-photo" class="block text-sm font-medium text-slate-700">صورة شخصية جديدة</label>
+                <input type="file" id="edit-photo" name="photo" accept=".jpg,.jpeg,.png" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                <p class="text-xs text-slate-400">png, jpg, jpeg. اختياري — إن تركت الحقل فارغاً لن تتغير الصورة.</p>
+            </div>
+            <div class="mt-6 flex gap-2">
+                <button type="submit" class="trainer-btn-primary text-sm">حفظ</button>
+                <button type="button" class="trainer-btn-secondary text-sm" data-dismiss="modal-edit-profile">إلغاء</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var sidebar = document.getElementById('sidebar');
+    var backdrop = document.getElementById('sidebar-backdrop');
+    var openBtn = document.getElementById('sidebar-open');
+    var closeBtn = document.getElementById('sidebar-close');
+    var modal = document.getElementById('modal-edit-profile');
+    var btnEdit = document.getElementById('btn-edit-profile');
+    var formEdit = document.getElementById('form-edit-profile');
+
+    function openSidebar() {
+        if (sidebar) sidebar.classList.remove('translate-x-full');
+        if (backdrop) { backdrop.classList.remove('opacity-0', 'pointer-events-none'); backdrop.classList.add('opacity-100'); }
+        document.body.style.overflow = 'hidden';
+    }
+    function closeSidebar() {
+        if (sidebar) sidebar.classList.add('translate-x-full');
+        if (backdrop) { backdrop.classList.remove('opacity-100'); backdrop.classList.add('opacity-0', 'pointer-events-none'); }
+        document.body.style.overflow = '';
+    }
+    if (openBtn) openBtn.addEventListener('click', openSidebar);
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+    if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+    if (btnEdit && modal) {
+        btnEdit.addEventListener('click', function () { modal.classList.remove('hidden'); });
+    }
+    document.querySelectorAll('[data-dismiss="modal-edit-profile"]').forEach(function (el) {
+        el.addEventListener('click', function () { modal.classList.add('hidden'); });
+    });
+
+    if (formEdit) {
+        formEdit.addEventListener('submit', function (e) {
+            var phone = document.getElementById('edit-phone');
+            if (phone && phone.value && !/^\d{8}$/.test(phone.value)) {
+                e.preventDefault();
+                alert('رقم الهاتف يجب أن يكون 8 أرقام فقط.');
+                return false;
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

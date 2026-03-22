@@ -1,0 +1,120 @@
+{# FILE: templates/admin/pending_courses.html #}
+{% extends "base.html" %}
+{% block title %}دورات بانتظار الموافقة — لوحة الإدارة{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 pt-8 pb-12" dir="rtl">
+    <div class="container mx-auto px-4 max-w-5xl">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-primary">دورات بانتظار الموافقة</h1>
+                <p class="text-sm text-slate-500 mt-1">راجع بيانات الدورة والجلسات ثم اختر الموافقة أو الرفض مع سبب واضح.</p>
+            </div>
+            <a href="{{ url_for('admin_dashboard') }}#section-stats" class="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-primary">
+                <span>العودة للوحة الإدارة</span>
+                <span aria-hidden="true">←</span>
+            </a>
+        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="mb-4 space-y-2">
+                    {% for cat, msg in messages %}
+                        <li class="p-3 rounded-lg text-sm {% if cat == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ msg }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+        {% if not courses %}
+        <div class="mt-8 bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+            <p class="text-base font-semibold mb-1">لا توجد دورات معلقة حالياً.</p>
+            <p class="text-sm">عند إرسال المدربين لدورات جديدة للمراجعة ستظهر هنا لمراجعتها واعتمادها.</p>
+        </div>
+        {% else %}
+        <div class="mt-4 space-y-4">
+            {% for c in courses %}
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <h2 class="text-lg font-bold text-primary truncate">{{ c.title }}</h2>
+                        <p class="text-slate-600 text-sm mt-1">
+                            {{ c.short_description[:200] }}{% if c.short_description|length > 200 %}…{% endif %}
+                        </p>
+                        <div class="flex flex-wrap gap-2 mt-3 text-xs">
+                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 text-slate-700">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12l4-4m-4 4l4 4"/>
+                                </svg>
+                                <span>{{ c.trainer_name }}</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 text-slate-700" dir="ltr">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h16v16H4zM4 4l8 8 8-8"/>
+                                </svg>
+                                <span>{{ c.trainer_email }}</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-sm text-slate-500 flex flex-col items-end gap-1">
+                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-100 text-xs">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+                            <span>قيد المراجعة</span>
+                        </span>
+                        <span>تاريخ الطلب: {{ c.created_at }}</span>
+                    </div>
+                </div>
+
+                <div class="mt-4 border-t border-slate-100 pt-3">
+                    <p class="text-sm font-medium text-slate-700 mb-2">الجلسات:</p>
+                    {% if not c.sessions %}
+                      <p class="text-sm text-slate-400">لم يتم تعريف أي جلسات لهذه الدورة.</p>
+                    {% else %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm border-collapse">
+                            <thead class="bg-slate-50 text-slate-600">
+                                <tr>
+                                    <th class="px-3 py-1.5">التاريخ</th>
+                                    <th class="px-3 py-1.5">من</th>
+                                    <th class="px-3 py-1.5">إلى</th>
+                                    <th class="px-3 py-1.5">القاعة</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-slate-700">
+                                {% for s in c.sessions %}
+                                <tr class="border-t border-slate-100">
+                                    <td class="px-3 py-1.5">{{ s.session_date or "—" }}</td>
+                                    <td class="px-3 py-1.5">{{ s.start_time or "—" }}</td>
+                                    <td class="px-3 py-1.5">{{ s.end_time or "—" }}</td>
+                                    <td class="px-3 py-1.5">
+                                        {% if s.room_id %}قاعة #{{ s.room_id }}{% else %}<span class="text-slate-400">غير محددة</span>{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mt-5 flex flex-wrap gap-3 items-center">
+                    <form action="{{ url_for('admin_course_approve', course_id=c.id) }}" method="post" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="admin-btn-success text-sm">
+                            موافقة
+                        </button>
+                    </form>
+                    <form action="{{ url_for('admin_course_reject', course_id=c.id) }}" method="post" class="inline flex items-center gap-2 flex-wrap">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="text" name="reason" placeholder="سبب الرفض (اختياري)"
+                               class="px-3 py-1.5 rounded border border-slate-300 text-sm max-w-xs focus:outline-none focus:ring-2 focus:ring-primary">
+                        <button type="submit" class="admin-btn-danger text-sm">
+                            رفض
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

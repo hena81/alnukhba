@@ -1,0 +1,74 @@
+-- FILE: db/queries_reports.sql
+-- استعلامات تقارير أداء الدورات والتقييمات (SQLite — معاملات مُعلمة فقط)
+
+-- -----------------------------------------------------------------------------
+-- 1) أداء الدورات: إحصاء التسجيلات لكل دورة مع فلاتر (فئة، مدرب، تاريخ، حد أدنى للمسجلين)
+-- الاستخدام: قائمة أعلى الدورات مع enroll_count, completion_rate, avg_rating, revenue
+-- -----------------------------------------------------------------------------
+-- عدد المسجلين لكل دورة (مع فلتر تاريخ إنشاء الدورة):
+-- SELECT c.id, c.title, COUNT(e.trainee_id) AS enrolled
+-- FROM courses c
+-- LEFT JOIN enrollments e ON e.course_id = c.id
+-- WHERE 1=1
+--   AND (? IS NULL OR c.category_id = ?)
+--   AND (? IS NULL OR c.trainer_id = ?)
+--   AND (? IS NULL OR date(c.created_at) >= ?)
+--   AND (? IS NULL OR date(c.created_at) <= ?)
+--   AND (? IS NULL OR c.status = ?)
+-- GROUP BY c.id
+-- HAVING (? IS NULL OR COUNT(e.trainee_id) >= ?)
+-- ORDER BY enrolled DESC
+-- LIMIT ?;
+
+-- -----------------------------------------------------------------------------
+-- 2) نسبة الاكتمال والمتوسط (progress) لكل دورة
+-- -----------------------------------------------------------------------------
+-- SELECT c.id,
+--        AVG(e.progress_percent) AS avg_progress,
+--        COUNT(e.trainee_id) AS enrolled
+-- FROM courses c
+-- LEFT JOIN enrollments e ON e.course_id = c.id
+-- GROUP BY c.id;
+
+-- -----------------------------------------------------------------------------
+-- 3) متوسط التقييم البنيوي (البنود الستة) للدورة
+-- -----------------------------------------------------------------------------
+-- SELECT AVG(coverage) AS cov,
+--        AVG(content_quality) AS cont,
+--        AVG(instructor_effectiveness) AS instr,
+--        AVG(activities_practical) AS acts,
+--        AVG(resources) AS res,
+--        AVG(value_for_money) AS val
+-- FROM ratings
+-- WHERE course_id = ?;
+
+-- -----------------------------------------------------------------------------
+-- 4) متوسط البنود لمجموعة دورات (حسب فلاتر)
+-- -----------------------------------------------------------------------------
+-- SELECT AVG(r.coverage) AS cov, AVG(r.content_quality) AS cont,
+--        AVG(r.instructor_effectiveness) AS instr, AVG(r.activities_practical) AS acts,
+--        AVG(r.resources) AS res, AVG(r.value_for_money) AS val
+-- FROM ratings r
+-- JOIN courses c ON c.id = r.course_id
+-- WHERE (? IS NULL OR c.category_id = ?) AND (? IS NULL OR c.trainer_id = ?)
+--   AND (? IS NULL OR date(r.created_at) >= ?) AND (? IS NULL OR date(r.created_at) <= ?);
+
+-- -----------------------------------------------------------------------------
+-- 5) تعليقات حديثة لدورة (أو لجميع الدورات مع حد)
+-- -----------------------------------------------------------------------------
+-- SELECT r.id, r.user_id, u.name, r.comment, r.average, r.created_at, r.course_id, c.title AS course_title
+-- FROM ratings r
+-- JOIN users u ON u.id = r.user_id
+-- JOIN courses c ON c.id = r.course_id
+-- WHERE (? IS NULL OR r.course_id = ?)
+--   AND (? IS NULL OR date(r.created_at) >= ?) AND (? IS NULL OR date(r.created_at) <= ?)
+-- ORDER BY r.created_at DESC
+-- LIMIT 50;
+
+-- -----------------------------------------------------------------------------
+-- 6) إيرادات الدورة (من payments عبر enrollments)
+-- -----------------------------------------------------------------------------
+-- SELECT COALESCE(SUM(p.amount), 0) AS revenue
+-- FROM payments p
+-- JOIN enrollments e ON e.id = p.enrollment_id
+-- WHERE e.course_id = ? AND p.status = 'confirmed';

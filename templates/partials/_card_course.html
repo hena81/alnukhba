@@ -1,0 +1,48 @@
+{# FILE: templates/partials/_card_course.html #}
+{# MIGRATED: Course card using theme tokens (theme-card, theme-btn-primary). Soft shadow, no neon. #}
+{# Usage: {% include 'partials/_card_course.html' %} with course, show_subscribe passed. #}
+{% macro card(course, show_subscribe=true) %}
+<article class="theme-card overflow-hidden rounded-xl transition-shadow hover:shadow-md"
+         data-course-id="{{ course.id }}"
+         aria-labelledby="course-title-{{ course.id }}">
+  <div class="relative h-44 overflow-hidden">
+    <img src="{{ course.thumbnail_url or url_for('static', filename='images/placeholders/placeholder_thumb.svg') }}"
+         alt="{{ course.title }}"
+         class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+         loading="lazy"
+         decoding="async" />
+    <div class="absolute top-2 right-2">
+      {% set status_map = {
+        'pending_review': ('قيد المراجعة', 'bg-slate-500'),
+        'approved': ('تمت الموافقة', 'bg-amber-500'),
+        'approved_not_started': ('لم تبدأ', 'bg-blue-500'),
+        'active': ('نشطة', 'bg-green-500'),
+        'ended': ('انتهت', 'bg-red-500')
+      } %}
+      {% set label, bg = status_map.get(course.display_status, ('—', 'bg-slate-500')) %}
+      <span class="px-2 py-1 rounded-md text-xs font-medium text-white {{ bg }}" aria-label="حالة الدورة: {{ label }}">{{ label }}</span>
+    </div>
+  </div>
+  <div class="p-4 space-y-3">
+    <h3 id="course-title-{{ course.id }}" class="theme-heading text-lg font-bold line-clamp-2">
+      <a href="{{ url_for('course_detail', course_id=course.id) }}" class="theme-link focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-[var(--card-bg)] rounded">
+        {{ course.title }}
+      </a>
+    </h3>
+    {% if course.trainer_name %}
+      <p class="theme-muted text-sm">{{ course.trainer_name }}</p>
+    {% endif %}
+    <div class="flex gap-2 pt-2">
+      <a href="{{ url_for('course_detail', course_id=course.id) }}"
+         class="flex-1 theme-btn-primary inline-flex items-center justify-center py-2 text-sm no-underline">
+        عرض
+      </a>
+      {% if show_subscribe and course.display_status == 'active' %}
+        <button type="button" data-course-subscribe="{{ course.id }}"
+                class="flex-1 theme-btn-primary py-2 text-sm"
+                aria-label="الاشتراك في {{ course.title }}">اشترك</button>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}

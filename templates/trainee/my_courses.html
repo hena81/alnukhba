@@ -1,0 +1,69 @@
+{# FILE: templates/trainee/my_courses.html #}
+{% extends "base.html" %}
+{% block theme_toggle %}{% endblock %}
+{% block title %}دوراتي — عالم النخبة{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trainee.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course_detail.css') }}">
+{% endblock %}
+
+{% block content %}
+<div id="trainee-app" class="trainee-layout" dir="rtl">
+  {% include 'partials/trainee_sidebar.html' %}
+
+  <div class="trainee-main-wrap">
+    {% include 'partials/trainee_topbar.html' %}
+
+    <main class="trainee-content" role="main">
+      <nav class="cd-breadcrumb" aria-label="مسار الصفحة">
+        <a href="{{ url_for('trainee_dashboard') }}">لوحة المتدرب</a>
+        <span class="cd-breadcrumb-sep">/</span>
+        <span>دوراتي</span>
+      </nav>
+
+      <section class="trainee-page-section cd-my-courses" aria-labelledby="my-courses-heading">
+        <header class="cd-page-header">
+          <div class="cd-header-content">
+            <h1 id="my-courses-heading" class="cd-page-title">دوراتي</h1>
+            <p class="cd-page-desc">الدورات المسجلة لديك. انقر على أي كرت لعرض التفاصيل والمواد والتقييم.</p>
+          </div>
+          {% if courses %}
+          <div class="cd-stats-row">
+            <div class="cd-stat-chip">
+              <span class="cd-stat-value">{{ courses|length }}</span>
+              <span class="cd-stat-label">دورة مسجلة</span>
+            </div>
+          </div>
+          {% endif %}
+        </header>
+
+        <div class="cd-cards-grid" id="cd-cards-grid">
+          {% for course in courses %}
+            {% include "partials/_trainee_course_card.html" %}
+          {% else %}
+            <div class="cd-empty-state">
+              <div class="cd-empty-illustration" aria-hidden="true">
+                <svg viewBox="0 0 200 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="20" y="30" width="100" height="70" rx="8" stroke="currentColor" stroke-opacity="0.2" stroke-width="2"/>
+                  <rect x="80" y="50" width="100" height="70" rx="8" stroke="currentColor" stroke-opacity="0.15" stroke-width="2"/>
+                  <path d="M50 65 L80 65 M50 75 L75 75 M50 85 L70 85" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <h2 class="cd-empty-title">لا توجد دورات مسجلة</h2>
+              <p class="cd-empty-text">عند التسجيل في دورة ستظهر هنا مع إمكانية متابعة التقدم وتحميل المواد.</p>
+              <a href="{{ url_for('landing') }}#courses" class="cd-btn cd-btn-secondary">تصفح الدورات المتاحة</a>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="trainee-sidebar-overlay" class="trainee-sidebar-overlay" aria-hidden="true"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/trainee_sidebar.js') }}"></script>
+{% endblock %}

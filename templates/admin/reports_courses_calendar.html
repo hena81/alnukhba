@@ -1,0 +1,146 @@
+{# FILE: templates/admin/reports_courses_calendar.html #}
+{% extends "base.html" %}
+{% block title %}تقويم الدورات — لوحة الإدارة{% endblock %}
+
+{% block content %}
+<main class="min-h-screen bg-slate-50 dark:bg-slate-950 pt-4 sm:pt-6 pb-8 sm:pb-12" role="main">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
+      <div>
+        <nav class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-1" aria-label="مسار التنقل">
+          <a href="{{ url_for('admin_dashboard') }}" class="hover:text-primary dark:hover:text-accent transition-colors">لوحة التحكم</a>
+          <span aria-hidden="true">/</span>
+          <span class="text-slate-700 dark:text-slate-300 font-medium">تقويم الدورات</span>
+        </nav>
+        <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">تقويم الدورات</h1>
+        <p class="mt-1 text-sm sm:text-base text-slate-600 dark:text-slate-400">عرض جلسات الدورات، الأوقات المشغولة والأوقات الفارغة</p>
+      </div>
+      <a href="{{ url_for('admin_dashboard') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:border-slate-400 dark:hover:border-slate-500 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 focus:ring-offset-slate-50 dark:focus:ring-offset-slate-900 shrink-0" aria-label="العودة للوحة التحكم">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        العودة للوحة التحكم
+      </a>
+    </header>
+
+    <!-- Filters -->
+    <section class="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-5 mb-6" aria-label="فلاتر التقرير">
+      <form id="report-filters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 sm:gap-5">
+        <div class="space-y-1.5">
+          <label for="filter-room" class="block text-xs font-medium text-slate-600 dark:text-slate-400">القاعة</label>
+          <select id="filter-room" name="room_id" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-shadow">
+            <option value="">الكل</option>
+            {% for r in rooms %}
+            <option value="{{ r.id }}">{{ r.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="space-y-1.5">
+          <label for="filter-course" class="block text-xs font-medium text-slate-600 dark:text-slate-400">الدورة</label>
+          <select id="filter-course" name="course_id" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-shadow">
+            <option value="">الكل</option>
+            {% for c in courses %}
+            <option value="{{ c.id }}">{{ c.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="space-y-1.5">
+          <label for="filter-from" class="block text-xs font-medium text-slate-600 dark:text-slate-400">من تاريخ</label>
+          <input type="date" id="filter-from" name="from" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-shadow">
+        </div>
+        <div class="space-y-1.5">
+          <label for="filter-to" class="block text-xs font-medium text-slate-600 dark:text-slate-400">إلى تاريخ</label>
+          <input type="date" id="filter-to" name="to" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-shadow">
+        </div>
+        <div class="space-y-1.5">
+          <label for="filter-trainer" class="block text-xs font-medium text-slate-600 dark:text-slate-400">المدرب</label>
+          <select id="filter-trainer" name="trainer_id" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-shadow">
+            <option value="">الكل</option>
+            {% for t in trainers %}
+            <option value="{{ t.id }}">{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="space-y-1.5">
+          <label for="filter-status" class="block text-xs font-medium text-slate-600 dark:text-slate-400">حالة الجلسة</label>
+          <select id="filter-status" name="status" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-shadow">
+            <option value="">الكل</option>
+            <option value="scheduled">محجوز</option>
+            <option value="cancelled">ملغى</option>
+            <option value="completed">مكتمل</option>
+          </select>
+        </div>
+      </form>
+    </section>
+
+    <!-- Main content grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 mb-6">
+      <!-- Calendar card -->
+      <div class="xl:col-span-2 bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700">
+          <h2 class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-200">جلسات الدورات (أوقات مشغولة)</h2>
+        </div>
+        <div class="p-4 sm:p-5">
+          <div id="calendar" class="min-h-[320px] sm:min-h-[380px] lg:min-h-[420px]"></div>
+        </div>
+      </div>
+      <!-- Sessions table card -->
+      <div class="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col">
+        <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700 shrink-0">
+          <h2 class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-200">جدول الجلسات</h2>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto flex-1 min-h-0 max-h-[360px] sm:max-h-[400px]">
+          <table class="w-full text-right border-collapse min-w-[500px]" role="table" aria-label="الجلسات">
+            <thead class="bg-slate-50 dark:bg-slate-700/50 sticky top-0 z-10">
+              <tr>
+                <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">الدورة</th>
+                <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">التاريخ</th>
+                <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">الوقت</th>
+                <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">القاعة</th>
+                <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">المدرب</th>
+                <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-tbody" class="divide-y divide-slate-200 dark:divide-slate-700">
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400 text-sm">اختر الفلاتر لعرض الجلسات</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Free slots section -->
+    <section class="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden" aria-label="الأوقات الفارغة">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700">
+        <h2 class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-200">الأوقات الفارغة (فسحات متاحة)</h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">فسحات ساعة واحدة (08:00–18:00) بدون جلسة في القاعة</p>
+      </div>
+      <div class="overflow-x-auto max-h-[280px] sm:max-h-[320px]">
+        <table class="w-full text-right border-collapse min-w-[320px]" role="table" aria-label="الأوقات الفارغة">
+          <thead class="bg-slate-50 dark:bg-slate-700/50 sticky top-0 z-10">
+            <tr>
+              <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">القاعة</th>
+              <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">التاريخ</th>
+              <th class="px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider" scope="col">من – إلى</th>
+            </tr>
+          </thead>
+          <tbody id="free-slots-tbody" class="divide-y divide-slate-200 dark:divide-slate-700">
+            <tr><td colspan="3" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400 text-sm">اختر الفلاتر لعرض الأوقات الفارغة</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+window.ADMIN_COURSES_CALENDAR_CONFIG = {
+  utilizationUrl: "{{ url_for('admin_api.admin_api_rooms_utilization') }}",
+  sessionsUrl: "{{ url_for('admin_api.admin_api_rooms_sessions') }}",
+  freeSlotsUrl: "{{ url_for('admin_api.admin_api_courses_calendar_free_slots') }}"
+};
+</script>
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core/locales/ar.global.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin/reports_courses_calendar.js') }}"></script>
+{% endblock %}

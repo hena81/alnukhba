@@ -1,0 +1,128 @@
+{# FILE: templates/trainee/dashboard.html #}
+{% extends "base.html" %}
+{% block theme_toggle %}{% endblock %}
+{% block title %}لوحة المتدرب — عالم النخبة{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trainee.css') }}">
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    .trainee-sidebar, .trainee-content-main, .trainee-skeleton, .trainee-card { transition: none; }
+    .trainee-skeleton { animation: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="trainee-app" class="trainee-layout" dir="rtl">
+  {% include 'partials/trainee_sidebar.html' %}
+
+  <div class="trainee-main-wrap">
+    {% include 'partials/trainee_topbar.html' %}
+
+    <main class="trainee-content" role="main">
+      <div class="trainee-content-inner">
+        {% if current_page == 'dashboard' %}
+          {# ——— محتوى الرئيسية ——— #}
+          <section class="trainee-welcome-section" aria-labelledby="welcome-heading">
+            <h1 id="welcome-heading" class="trainee-page-title">مرحباً، {{ current_user.name }}</h1>
+            <p class="trainee-welcome-text">
+              هذه لوحة تحكمك. يمكنك متابعة دوراتك وشهاداتك من القائمة.
+            </p>
+            <div class="trainee-quick-stats">
+              <div class="trainee-quick-stat-card">
+                <span class="trainee-quick-stat-num">{{ trainee_stats.enrolled_count|default(0) }}</span>
+                <span class="trainee-quick-stat-label">دورات مسجلة</span>
+              </div>
+              <div class="trainee-quick-stat-card">
+                <span class="trainee-quick-stat-num">{{ trainee_stats.certificates_count|default(0) }}</span>
+                <span class="trainee-quick-stat-label">شهادات</span>
+              </div>
+            </div>
+          </section>
+        {% elif current_page == 'courses' %}
+          {# ——— دوراتي ——— #}
+          <section class="trainee-page-section" aria-labelledby="courses-heading">
+            <h1 id="courses-heading" class="trainee-page-title">دوراتي</h1>
+            <div class="trainee-courses-loading" id="trainee-courses-loading">
+              <div class="trainee-skeleton trainee-skeleton-card" aria-hidden="true"></div>
+              <div class="trainee-skeleton trainee-skeleton-card" aria-hidden="true"></div>
+              <div class="trainee-skeleton trainee-skeleton-card" aria-hidden="true"></div>
+            </div>
+            <p class="trainee-placeholder-text">قريباً: قائمة الدورات المسجلة لديك ستظهر هنا.</p>
+          </section>
+        {% elif current_page == 'certificates' %}
+          {# ——— شهاداتي ——— #}
+          <section class="trainee-page-section" aria-labelledby="certificates-heading">
+            <h1 id="certificates-heading" class="trainee-page-title">شهاداتي</h1>
+            {% if certificates and certificates|length > 0 %}
+              <ul class="trainee-certs-list" aria-label="قائمة الشهادات">
+                {% for cert in certificates %}
+                  <li class="trainee-cert-item" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.25rem; margin-bottom: 0.75rem; background: var(--trainee-glass-bg); border: 1px solid var(--trainee-glass-border); border-radius: 1rem;">
+                    <div>
+                      <span class="trainee-cert-name" style="font-weight: 600; color: var(--trainee-text);">{{ cert.name }}</span>
+                      <span class="trainee-cert-date" style="display: block; font-size: 0.875rem; color: var(--trainee-text); opacity: 0.8;">{{ cert.created_at }}</span>
+                    </div>
+                    <a href="{{ cert.download_url }}" download rel="noopener" class="trainee-cert-download" style="padding: 0.5rem 1rem; border-radius: 0.5rem; background: var(--trainee-neon-accent); color: var(--trainee-bg-primary); font-weight: 600; text-decoration: none;">تحميل</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="trainee-placeholder-text">لا توجد شهادات حتى الآن. ستظهر هنا الشهادات الصادرة لك بعد اجتياز الدورات.</p>
+            {% endif %}
+          </section>
+        {% elif current_page == 'change_password' %}
+          {# ——— تغيير كلمة المرور ——— #}
+          <section class="trainee-page-section" aria-labelledby="change-password-heading">
+            <h1 id="change-password-heading" class="trainee-page-title">تغيير كلمة المرور</h1>
+            <div style="max-width: 500px; margin: 0 auto; background: var(--trainee-glass-bg); backdrop-filter: blur(var(--trainee-glass-blur)); border: 1px solid var(--trainee-glass-border); border-radius: 1rem; padding: 2rem;">
+              {% if errors %}
+                <div role="alert" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1.5rem; color: #fca5a5;">
+                  <ul style="margin: 0; padding-right: 20px; list-style: disc;">
+                    {% for error in errors %}
+                      <li>{{ error }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endif %}
+              <form method="post" action="{{ url_for('change_password') }}" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div>
+                  <label for="current_password" style="display: block; margin-bottom: 0.5rem; color: var(--trainee-text); font-weight: 500;">كلمة المرور الحالية</label>
+                  <input type="password" id="current_password" name="current_password" required
+                         style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--trainee-glass-border); background: var(--trainee-bg-secondary); color: var(--trainee-text); font-size: 1rem;"
+                         autocomplete="current-password">
+                </div>
+                <div>
+                  <label for="new_password" style="display: block; margin-bottom: 0.5rem; color: var(--trainee-text); font-weight: 500;">كلمة المرور الجديدة</label>
+                  <input type="password" id="new_password" name="new_password" required minlength="6"
+                         style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--trainee-glass-border); background: var(--trainee-bg-secondary); color: var(--trainee-text); font-size: 1rem;"
+                         autocomplete="new-password">
+                </div>
+                <div>
+                  <label for="confirm_password" style="display: block; margin-bottom: 0.5rem; color: var(--trainee-text); font-weight: 500;">تأكيد كلمة المرور</label>
+                  <input type="password" id="confirm_password" name="confirm_password" required minlength="6"
+                         style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--trainee-glass-border); background: var(--trainee-bg-secondary); color: var(--trainee-text); font-size: 1rem;"
+                         autocomplete="new-password">
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+                  <button type="submit" style="flex: 1; padding: 0.75rem 1.5rem; border-radius: 0.5rem; background: var(--trainee-neon-accent); color: var(--trainee-bg-primary); font-weight: 600; border: none; cursor: pointer; transition: all 0.3s;">حفظ التغييرات</button>
+                  <a href="{{ url_for('trainee_dashboard') }}" style="flex: 1; padding: 0.75rem 1.5rem; border-radius: 0.5rem; background: var(--trainee-bg-secondary); color: var(--trainee-text); font-weight: 500; text-align: center; text-decoration: none; border: 1px solid var(--trainee-glass-border); transition: all 0.3s;">إلغاء</a>
+                </div>
+              </form>
+            </div>
+          </section>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+</div>
+
+{# Overlay for mobile sidebar #}
+<div id="trainee-sidebar-overlay" class="trainee-sidebar-overlay" aria-hidden="true"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/trainee_sidebar.js') }}"></script>
+{% endblock %}

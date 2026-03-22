@@ -1,0 +1,794 @@
+{# FILE: templates/trainer_dashboard.html #}
+{% extends "base.html" %}
+{% block title %}لوحة المدرب — عالم النخبة{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<style>
+  /* تمييز جلسات المدربين الآخرين — للعرض فقط */
+  .fc-event-other-trainer {
+    opacity: 0.75;
+    border-style: dashed !important;
+    cursor: default;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header (نفس هيدر لوحة الإدارة) -->
+<header class="fixed top-0 right-0 left-0 z-40 bg-primary text-white shadow-lg" role="banner">
+    <div class="container mx-auto px-4 flex items-center justify-between h-16 md:h-20">
+        <div class="flex items-center gap-2">
+            <button type="button" id="sidebar-open" class="p-2 rounded-lg hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-accent" aria-expanded="false" aria-controls="sidebar" aria-label="فتح القائمة">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <a href="{{ url_for('trainer_dashboard') }}" class="flex items-center gap-3" aria-label="لوحة المدرب - عالم النخبة">
+                <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="شعار عالم النخبة للتطوير والتدريب" class="h-14 w-14 md:h-18 md:w-18 object-contain rounded-full bg-white/10 p-1" loading="eager">
+                <span class="font-bold text-sm sm:text-base md:text-lg text-white">عالم النخبة للتطوير والتدريب</span>
+            </a>
+        </div>
+        <span class="text-white/80 text-sm hidden md:inline">{{ current_user.name }}</span>
+    </div>
+</header>
+
+<!-- Sidebar overlay -->
+<div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-50 opacity-0 pointer-events-none transition-opacity duration-300" aria-hidden="true"></div>
+
+<!-- Sidebar - قائمة المدرب -->
+<aside id="sidebar" class="fixed top-0 right-0 w-72 max-w-[85vw] h-full bg-primary text-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col" role="dialog" aria-modal="true" aria-label="قائمة المدرب">
+    <div class="p-4 border-b border-white/10 flex-shrink-0">
+        <div class="flex items-center justify-between">
+            <span class="font-bold text-accent">قائمة المدرب</span>
+            <button type="button" id="sidebar-close" class="p-2 rounded-lg hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-accent" aria-label="إغلاق القائمة">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <p class="mt-2 text-white/90 text-sm md:hidden">{{ current_user.name }}</p>
+    </div>
+    <nav class="p-4 overflow-y-auto flex-1" role="navigation" aria-label="قائمة لوحة المدرب">
+        <ul class="space-y-1">
+            <li>
+              <a href="{{ url_for('landing') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1"/></svg>
+                <span>الرئيسية</span>
+              </a>
+            </li>
+            <li class="border-t border-white/10 mt-1 pt-1"></li>
+            <li>
+              <a href="{{ url_for('trainer_dashboard') }}#section-my-courses" data-section="section-my-courses" class="trainer-nav flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                <span>دوراتي</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('trainer_dashboard') }}#section-calendar" data-section="section-calendar" class="trainer-nav flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>تقويم الدورات</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('trainer_dashboard') }}#section-attendance" data-section="section-attendance" class="trainer-nav flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                <span>تسجيل الحضور</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('trainer_dashboard') }}#section-create-course" data-section="section-create-course" class="trainer-nav flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>إنشاء دورة</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('trainer_dashboard') }}#section-profile" data-section="section-profile" class="trainer-nav flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                <span>بياناتي</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('trainer_change_password') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <span>تغيير كلمة المرور</span>
+              </a>
+            </li>
+            <li class="border-t border-white/10 mt-2 pt-2">
+              <a href="{{ url_for('logout') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-red-500/20 text-red-200 transition-colors">
+                <svg class="h-5 w-5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                <span>خروج</span>
+              </a>
+            </li>
+        </ul>
+    </nav>
+</aside>
+
+<!-- Main content -->
+<main class="pt-16 md:pt-20 min-h-screen theme-page" role="main">
+    <div class="container mx-auto px-4 py-8">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="mb-6 space-y-2">
+                    {% for cat, msg in messages %}
+                        <li class="p-3 rounded-lg text-sm {% if cat == 'error' %}theme-flash-error{% elif cat == 'success' %}theme-flash-success{% else %}theme-flash-info{% endif %}">{{ msg }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <!-- دوراتي -->
+        <section id="section-my-courses" class="trainer-panel trainer-my-courses-section scroll-mt-24" aria-labelledby="section-my-courses-heading">
+            <header class="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 mb-6 sm:mb-8">
+                <div class="flex-shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-100 dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-300" aria-hidden="true">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <div class="min-w-0">
+                    <h2 id="section-my-courses-heading" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">دوراتي</h2>
+                    <p class="mt-1 text-sm sm:text-base text-slate-600 dark:text-slate-400">إدارة دوراتك،عرض التفاصيل أو التعديل والحذف.</p>
+                </div>
+            </header>
+            {% include "trainer/_courses_cards_section.html" %}
+        </section>
+
+        <!-- تقويم الدورات -->
+        <section id="section-calendar" class="trainer-panel hidden scroll-mt-24" aria-labelledby="section-calendar-heading" aria-label="تقويم الدورات">
+            <header class="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 mb-6 sm:mb-8">
+                <div class="flex-shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-100 dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-300" aria-hidden="true">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <div class="min-w-0">
+                    <h2 id="section-calendar-heading" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">تقويم الدورات والجلسات</h2>
+                    <p class="mt-1 text-sm sm:text-base text-slate-600 dark:text-slate-400">عرض جلسات جميع الدورات — جلساتك قابلة للسحب والتعديل، وجلسات المدربين الآخرين للعرض فقط.</p>
+                </div>
+            </header>
+            <div class="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 lg:p-6">
+                    <div id="calendar" class="min-h-[320px] sm:min-h-[380px] lg:min-h-[420px]" aria-label="تقويم الجلسات"></div>
+                </div>
+            </div>
+            <p id="calendar-toast" class="mt-4 text-sm text-emerald-600 dark:text-emerald-400 px-4 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 hidden" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- تسجيل الحضور للجلسات — SaaS-style section -->
+        <section id="section-attendance" class="trainer-panel hidden attendance-section" aria-labelledby="attendance-heading" aria-label="تسجيل الحضور">
+            <div class="max-w-4xl">
+                <!-- Page header: hierarchy + spacing (8px scale) -->
+                <header class="mb-8">
+                    <h2 id="attendance-heading" class="text-2xl font-bold tracking-tight sm:text-3xl theme-heading">
+                        تسجيل الحضور
+                    </h2>
+                    <p class="mt-2 text-sm sm:text-base max-w-2xl theme-muted">
+                        اختر الدورة وتاريخ الجلسة، ثم استرجع قائمة المتدربين وحدّد الحضور واحفظ السجل.
+                    </p>
+                </header>
+
+                <!-- Filters card -->
+                <div class="theme-card overflow-hidden rounded-2xl">
+                    <div class="p-6 sm:p-8">
+                        <form id="trainer-attendance-form" class="space-y-6" role="form" aria-label="اختيار الدورة والجلسة">
+                            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+                                <div class="space-y-2">
+                                    <label for="att-course" class="block text-sm font-semibold theme-label">
+                                        الدورة
+                                    </label>
+                                    <select
+                                        id="att-course"
+                                        class="att-select theme-input block w-full min-h-[44px] rounded-xl px-4 py-3 text-base transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        aria-required="true"
+                                        aria-describedby="att-course-hint"
+                                    >
+                                        <option value="">اختر الدورة</option>
+                                    </select>
+                                    <span id="att-course-hint" class="sr-only">قائمة دوراتك التي تحتوي على جلسات</span>
+                                </div>
+                                <div class="space-y-2">
+                                    <label for="att-session" class="block text-sm font-semibold theme-label">
+                                        جلسة / تاريخ
+                                    </label>
+                                    <select
+                                        id="att-session"
+                                        class="att-select theme-input block w-full min-h-[44px] rounded-xl px-4 py-3 text-base transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        aria-required="true"
+                                        aria-disabled="true"
+                                        disabled
+                                    >
+                                        <option value="">اختر الجلسة</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-2 lg:items-center">
+                                    <button
+                                        type="button"
+                                        id="att-fetch"
+                                        class="att-btn trainer-btn-primary text-sm min-h-[44px]"
+                                        aria-label="استرجاع قائمة المشتركين في الدورة المختارة"
+                                    >
+                                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                        </svg>
+                                        استرجاع المشتركين
+                                    </button>
+                                    <button
+                                        type="button"
+                                        id="att-save"
+                                        class="att-btn att-btn-save trainer-btn-success text-sm min-h-[44px]"
+                                        aria-label="حفظ تسجيل الحضور"
+                                        disabled
+                                    >
+                                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        تسجيل الحضور
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        <!-- Status message: aria-live for accessibility -->
+                        <p id="att-message" class="mt-4 min-h-[1.5rem] text-sm theme-muted" role="status" aria-live="polite" aria-atomic="true"></p>
+                    </div>
+                </div>
+
+                <!-- Trainees list card -->
+                <div class="mt-6 sm:mt-8 theme-card overflow-hidden rounded-2xl">
+                    <div class="theme-card-header px-6 py-4 sm:px-8 sm:py-5">
+                        <h3 class="text-base font-semibold sm:text-lg theme-heading">
+                            قائمة المتدربين
+                        </h3>
+                        <p class="mt-1 text-sm theme-muted">
+                            حدّد الحاضرين ثم اضغط «تسجيل الحضور».
+                        </p>
+                    </div>
+                    <div id="att-list-wrap" class="att-list-scroll max-h-[420px] overflow-y-auto p-6 sm:p-8" role="region" aria-label="قائمة المتدربين للحضور">
+                        <!-- Empty state: icon + copy (JS replaces this) -->
+                        <div class="att-empty-state flex flex-col items-center justify-center py-12 sm:py-16 text-center">
+                            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500" aria-hidden="true">
+                                <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                </svg>
+                            </span>
+                            <p class="mt-4 text-sm font-medium text-slate-900 dark:text-slate-200">
+                                لم يتم تحميل أي مشتركين
+                            </p>
+                            <p class="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+                                اختر الدورة وتاريخ الجلسة ثم اضغط «استرجاع المشتركين».
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <style>
+            /* Attendance section: scroll + reduced-motion (WCAG) */
+            .attendance-section .att-list-scroll { scrollbar-gutter: stable; }
+            .attendance-section .att-list-scroll::-webkit-scrollbar { width: 8px; }
+            .attendance-section .att-list-scroll::-webkit-scrollbar-track { background: transparent; }
+            .attendance-section .att-list-scroll::-webkit-scrollbar-thumb { border-radius: 4px; background: #cbd5e1; }
+            .attendance-section .att-list-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+            @media (prefers-reduced-motion: reduce) {
+                .attendance-section .att-btn { transition: none; }
+                .attendance-section .att-select { transition: none; }
+                .attendance-section .att-row { transition: none; }
+            }
+            </style>
+        </section>
+
+        <!-- إنشاء دورة — SaaS-grade form -->
+        <section id="section-create-course" class="trainer-panel hidden create-course-section" aria-labelledby="create-course-heading" aria-label="إنشاء دورة">
+
+            <!-- ───── Page header ───── -->
+            <header class="mb-8 max-w-4xl">
+                <div class="flex flex-wrap items-center gap-3 mb-2">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm" aria-hidden="true">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    </span>
+                    <h2 id="create-course-heading" class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                        إنشاء دورة جديدة
+                    </h2>
+                </div>
+                <p class="text-sm text-slate-500 dark:text-slate-400 sm:text-base max-w-2xl">
+                    أدخل بيانات الدورة الأساسية ثم أضف المرفقات والجلسات. ستُرسَل للمراجعة قبل النشر.
+                </p>
+            </header>
+
+            <!-- ───── Form ───── -->
+            <form id="form-create-course" action="{{ url_for('trainer_courses.trainer_courses_create') }}" method="post" enctype="multipart/form-data" class="max-w-4xl space-y-8" data-base-url="/trainer/courses">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <!-- Card 1: البيانات الأساسية -->
+                <div class="form-card theme-card overflow-hidden rounded-2xl">
+                    <div class="theme-card-header px-6 py-4 sm:px-8 sm:py-5">
+                        <h3 class="flex items-center gap-2.5 text-base font-semibold sm:text-lg theme-heading">
+                            <svg class="h-5 w-5 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+                            البيانات الأساسية
+                        </h3>
+                    </div>
+                    <div class="p-6 sm:p-8 space-y-6">
+                        <!-- اسم الدورة -->
+                        <div class="cc-field">
+                            <label for="title" class="block text-sm font-medium mb-1 theme-label">اسم الدورة <span class="theme-input-error">*</span></label>
+                            <input type="text" id="title" name="title" required minlength="5" maxlength="150" placeholder="مثال: أساسيات البرمجة — 5–150 حرف" class="theme-input w-full px-4 py-2 rounded-xl">
+                            <p id="title-error" class="mt-1.5 text-sm theme-input-error hidden" role="alert"></p>
+                        </div>
+                        <!-- الوصف المختصر -->
+                        <div class="cc-field">
+                            <label for="short_description" class="block text-sm font-medium mb-1 theme-label">الوصف المختصر <span class="theme-input-error">*</span></label>
+                            <textarea id="short_description" name="short_description" required rows="3" placeholder="نبذة قصيرة تظهر في البطاقة والبحث" class="theme-input w-full rounded-xl px-4 py-2"></textarea>
+                        </div>
+                        <!-- الوصف الكامل -->
+                        <div class="cc-field">
+                            <label for="full_description" class="block text-sm font-medium mb-1 theme-label">الوصف الكامل <span class="theme-muted text-xs font-medium">اختياري</span></label>
+                            <textarea id="full_description" name="full_description" rows="5" placeholder="وصف تفصيلي للدورة، يمكن استخدام تنسيق HTML" class="theme-input w-full rounded-xl px-4 py-2"></textarea>
+                        </div>
+                        <!-- الفئة + طريقة الحضور -->
+                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                            <div class="cc-field">
+                                <label for="category_id" class="block text-sm font-medium mb-1 theme-label">الفئة <span class="theme-input-error">*</span></label>
+                                <select id="category_id" name="category_id" required class="theme-input w-full rounded-xl px-4 py-2">
+                                    <option value="">اختر الفئة</option>
+                                    {% for c in categories %}
+                                    <option value="{{ c.id }}">{{ c.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="cc-field">
+                                <label for="attendance_method" class="block text-sm font-medium mb-1 theme-label">طريقة الحضور <span class="theme-input-error">*</span></label>
+                                <select id="attendance_method" name="attendance_method" required class="theme-input w-full rounded-xl px-4 py-2">
+                                    <option value="">اختر طريقة الحضور</option>
+                                    <option value="in_person">حضوري</option>
+                                    <option value="online">عبر الانترنت</option>
+                                </select>
+                            </div>
+                        </div>
+                        <!-- القاعة الافتراضية -->
+                        <div class="cc-field">
+                            <label for="room_id" class="block text-sm font-medium mb-1 theme-label">القاعة الافتراضية <span class="theme-muted text-xs font-medium">اختياري</span></label>
+                            <select id="room_id" name="room_id" class="theme-input w-full rounded-xl px-4 py-2">
+                                <option value="">—</option>
+                                {% for r in rooms %}
+                                <option value="{{ r.id }}" data-capacity="{{ r.capacity }}">{{ r.room_name }} (سعة {{ r.capacity }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <!-- التواريخ -->
+                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                            <div class="cc-field">
+                                <label for="start_date" class="block text-sm font-medium mb-1 theme-label">تاريخ البداية</label>
+                                <input type="date" id="start_date" name="start_date" class="theme-input w-full rounded-xl px-4 py-2">
+                            </div>
+                            <div class="cc-field">
+                                <label for="end_date" class="block text-sm font-medium mb-1 theme-label">تاريخ النهاية</label>
+                                <input type="date" id="end_date" name="end_date" class="theme-input w-full rounded-xl px-4 py-2">
+                            </div>
+                        </div>
+                        <!-- المقاعد + السعر + العملة -->
+                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+                            <div class="cc-field">
+                                <label for="capacity" class="block text-sm font-medium mb-1 theme-label">عدد المقاعد</label>
+                                <input type="number" id="capacity" name="capacity" min="1" value="1" class="theme-input w-full rounded-xl px-4 py-2">
+                            </div>
+                            <div class="cc-field">
+                                <label for="price" class="block text-sm font-medium mb-1 theme-label">السعر</label>
+                                <input type="number" id="price" name="price" min="0" step="0.01" value="0" class="theme-input w-full rounded-xl px-4 py-2">
+                            </div>
+                            <div class="cc-field">
+                                <label class="block text-sm font-medium mb-1 theme-label">العملة</label>
+                                <input type="hidden" name="currency" value="KWD">
+                                <input type="text" value="KWD" disabled class="theme-input w-full rounded-xl px-4 py-2 opacity-70 cursor-not-allowed">
+                            </div>
+                        </div>
+                        <!-- المستوى -->
+                        <div class="cc-field">
+                            <label for="level" class="block text-sm font-medium mb-1 theme-label">المستوى</label>
+                            <select id="level" name="level" class="theme-input w-full rounded-xl px-4 py-2">
+                                <option value="">—</option>
+                                <option value="مبتدئ">مبتدئ</option>
+                                <option value="متوسط">متوسط</option>
+                                <option value="متقدم">متقدم</option>
+                            </select>
+                        </div>
+                        <!-- الوسوم -->
+                        <div class="cc-field">
+                            <label for="tags" class="block text-sm font-medium mb-1 theme-label">وسوم <span class="theme-muted text-xs font-medium">مفصولة بفاصلة</span></label>
+                            <input type="text" id="tags" name="tags" placeholder="برمجة، ويب، تطوير ..." class="theme-input w-full rounded-xl px-4 py-2">
+                        </div>
+                        <!-- النشر -->
+                        <div class="cc-field">
+                            <label class="block text-sm font-medium mb-1 theme-label">حالة النشر</label>
+                            <input type="hidden" name="publish_mode" value="pending">
+                            <div class="flex items-center gap-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
+                                <svg class="h-5 w-5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+                                <span class="text-sm font-medium text-amber-800 dark:text-amber-200">تُرسَل الدورة للمراجعة والموافقة من الإدارة قبل نشرها.</span>
+                            </div>
+                        </div>
+                        <!-- الصورة المصغرة -->
+                        <div class="cc-field">
+                            <label for="thumbnail" class="block text-sm font-medium mb-1 theme-label">صورة مصغرة <span class="theme-input-error">*</span></label>
+                            <label for="thumbnail" class="cc-file-drop group flex cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/50 dark:bg-slate-700/30 px-4 py-5 transition-colors hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-400 shadow-sm group-hover:text-slate-500" aria-hidden="true">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <span class="text-sm font-medium text-slate-700 dark:text-slate-200">اضغط لاختيار صورة</span>
+                                    <span class="block mt-0.5 text-xs text-slate-500 dark:text-slate-400">JPG أو PNG — يُفضّل 16:9 للعرض الأفضل</span>
+                                </div>
+                            </label>
+                            <input type="file" id="thumbnail" name="thumbnail" accept=".jpg,.jpeg,.png" required class="sr-only">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: المرفقات (partial) -->
+                {% include "partials/_attachments_form.html" %}
+
+                <!-- Card 3: الجلسات (partial) -->
+                {% include "partials/_sessions_form.html" %}
+
+                <!-- ───── Action bar (sticky on mobile) ───── -->
+                <div class="create-actions sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center gap-3 theme-card border-t backdrop-blur-sm px-4 py-4 sm:relative sm:mx-0 sm:rounded-2xl sm:px-6 sm:py-5">
+                    <button type="submit" id="btn-submit" class="trainer-btn-primary text-sm min-h-[44px]">
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        إنشاء الدورة
+                    </button>
+                    <button type="button" class="btn-cancel-create trainer-btn-secondary text-sm min-h-[44px]">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+
+            <!-- ───── Scoped styles (minimal: reduced-motion + mobile) ───── -->
+            <style>
+            @media (prefers-reduced-motion: reduce) {
+                .create-course-section .theme-input,
+                .create-course-section .theme-btn-primary,
+                .create-course-section .btn-cancel-create { transition: none; }
+            }
+            @media (max-width: 640px) {
+                .create-course-section .form-card > div:last-child { padding: 1.25rem 1rem; }
+            }
+            </style>
+        </section>
+
+        <!-- بياناتي — الملف الشخصي داخل الداشبورد -->
+        <section id="section-profile" class="trainer-panel hidden profile-section" aria-label="الملف الشخصي">
+            <style>
+            .profile-section .profile-head { margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 2px solid var(--border); }
+            .profile-section .profile-head h2 { display: flex; align-items: center; gap: 0.75rem; font-size: 1.35rem; font-weight: 800; color: var(--text); }
+            .profile-section .profile-head p { margin-top: 0.35rem; color: var(--muted); font-size: 0.95rem; }
+            .profile-section .profile-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden; max-width: 32rem; transition: box-shadow 0.2s, border-color 0.2s; }
+            .profile-section .profile-card:hover { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05); border-color: var(--border); }
+            .profile-section .profile-cover { height: 6rem; background: linear-gradient(135deg, var(--text) 0%, var(--muted) 50%, var(--border) 100%); }
+            .profile-section .profile-body { padding: 1rem 1.5rem 1.5rem; margin-top: -3rem; position: relative; }
+            .profile-section .profile-avatar { width: 5.5rem; height: 5.5rem; border-radius: var(--radius-lg); border: 4px solid var(--card-bg); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.15); object-fit: cover; background: var(--border); }
+            .profile-section .profile-avatar-placeholder { width: 5.5rem; height: 5.5rem; border-radius: var(--radius-lg); border: 4px solid var(--card-bg); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.15); background: linear-gradient(135deg, var(--border) 0%, var(--muted) 100%); display: flex; align-items: center; justify-content: center; }
+            .profile-section .profile-name { font-size: 1.35rem; font-weight: 800; color: var(--text); margin: 0.5rem 0 0.25rem; }
+            .profile-section .profile-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; color: var(--muted); font-size: 0.9rem; }
+            .profile-section .profile-meta span { display: inline-flex; align-items: center; gap: 0.35rem; }
+            .profile-section .profile-meta svg { flex-shrink: 0; opacity: 0.8; }
+            .profile-section #btn-edit-profile { margin-top: 1rem; padding: 0.6rem 1.25rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.9rem; background: var(--color-primary-start); color: #fff; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: transform 0.15s, box-shadow 0.2s; }
+            .profile-section #btn-edit-profile:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35); }
+            .profile-section .profile-footer { padding: 1rem 1.5rem 1.25rem; border-top: 1px solid var(--border); background: var(--bg); }
+            .profile-section .profile-dates { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin-bottom: 1rem; }
+            .profile-section .profile-dates p { margin: 0; font-size: 0.875rem; color: var(--muted); display: flex; align-items: center; gap: 0.4rem; }
+            .profile-section .profile-dates strong { color: var(--text); font-weight: 600; }
+            .profile-section .profile-docs-title { font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
+            .profile-section .profile-docs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+            .profile-section .profile-doc-link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.85rem; border-radius: var(--radius-sm); background: var(--card-bg); border: 1px solid var(--border); color: var(--muted); font-size: 0.875rem; font-weight: 600; text-decoration: none; transition: all 0.2s; }
+            .profile-section .profile-doc-link:hover { background: var(--bg); border-color: var(--border); color: var(--text); box-shadow: var(--shadow-sm); }
+            .profile-section .profile-doc-link svg { flex-shrink: 0; opacity: 0.7; }
+            .profile-section .profile-docs-empty { font-size: 0.875rem; color: var(--muted); padding: 0.5rem 0; }
+            @media (max-width: 640px) { .profile-section .profile-body { padding: 1rem; } .profile-section .profile-cover { height: 5rem; } }
+            </style>
+            <div class="profile-head">
+                <h2 class="theme-heading">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    الملف الشخصي للمدرب
+                </h2>
+                <p class="theme-muted">عرض وتعديل بياناتك ومستنداتك.</p>
+            </div>
+            <div class="profile-card theme-card">
+                <div class="profile-cover"></div>
+                <div class="profile-body">
+                    <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
+                        <div class="flex-shrink-0">
+                            {% if profile.photo_path %}
+                                <img src="{{ url_for('serve_upload', uid=profile.id, filename=profile.photo_path.split('/')[-1]) }}" alt="صورة المدرب" class="profile-avatar">
+                            {% else %}
+                                <div class="profile-avatar-placeholder">
+                                    <svg class="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="profile-name theme-heading">{{ profile.name }}</h3>
+                            <div class="profile-meta">
+                                <span title="البريد الإلكتروني">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    <span dir="ltr">{{ profile.email }}</span>
+                                </span>
+                                {% if profile.phone %}
+                                <span title="الهاتف">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    <span dir="ltr">{{ profile.phone }}</span>
+                                </span>
+                                {% endif %}
+                            </div>
+                            <button type="button" id="btn-edit-profile" class="inline-flex items-center gap-2">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                تعديل الملف الشخصي
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-footer">
+                    <div class="profile-dates">
+                        {% if profile.created_at %}
+                        <p><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> تاريخ الانضمام: <strong>{{ profile.created_at }}</strong></p>
+                        {% endif %}
+                        {% if profile.updated_at %}
+                        <p><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> آخر تحديث: <strong>{{ profile.updated_at }}</strong></p>
+                        {% endif %}
+                    </div>
+                    <p class="profile-docs-title">المستندات المرفقة</p>
+                    <div class="profile-docs">
+                        {% if profile.cv_path %}
+                        <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.cv_path.split('/')[-1]) }}" target="_blank" rel="noopener" class="profile-doc-link">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+                            السيرة الذاتية
+                        </a>
+                        {% endif %}
+                        {% if profile.id_card_path %}
+                        <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.id_card_path.split('/')[-1]) }}" target="_blank" rel="noopener" class="profile-doc-link">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            البطاقة المدنية
+                        </a>
+                        {% endif %}
+                        {% if profile.license_path %}
+                        <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.license_path.split('/')[-1]) }}" target="_blank" rel="noopener" class="profile-doc-link">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            رخصة التدريب
+                        </a>
+                        {% endif %}
+                        {% if profile.certificate_path %}
+                        <a href="{{ url_for('serve_upload', uid=profile.id, filename=profile.certificate_path.split('/')[-1]) }}" target="_blank" rel="noopener" class="profile-doc-link">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            شهادة المدرب
+                        </a>
+                        {% endif %}
+                        {% if not profile.cv_path and not profile.id_card_path and not profile.license_path and not profile.certificate_path %}
+                        <span class="profile-docs-empty">لا توجد مستندات مرفقة. يمكنك إضافتها عند التعديل.</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<!-- Modal تعديل الملف الشخصي -->
+<div id="modal-edit-profile" class="fixed inset-0 z-50 hidden profile-modal" role="dialog" aria-modal="true" aria-labelledby="modal-edit-profile-title">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" data-dismiss="modal-edit-profile" aria-hidden="true"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md max-h-[90vh] overflow-auto bg-white rounded-2xl shadow-2xl mx-4 profile-modal-box">
+        <style>
+        .profile-modal-box { border: 1px solid #e2e8f0; }
+        .profile-modal .profile-modal-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.2rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9; }
+        .profile-modal .profile-modal-label { display: block; font-size: 0.875rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem; }
+        .profile-modal .profile-modal-input { width: 100%; padding: 0.6rem 1rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 0.95rem; transition: border-color 0.2s, box-shadow 0.2s; }
+        .profile-modal .profile-modal-input:focus { outline: none; border-color: #0f172a; box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.12); }
+        .profile-modal .profile-modal-hint { font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem; }
+        .profile-modal .profile-modal-actions { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #f1f5f9; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .profile-modal .profile-modal-actions .btn-save { padding: 0.6rem 1.25rem; border-radius: 0.5rem; font-weight: 600; background: #0f172a; color: #fff; border: none; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; }
+        .profile-modal .profile-modal-actions .btn-save:hover { background: #1e293b; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25); }
+        .profile-modal .profile-modal-actions .btn-cancel { padding: 0.6rem 1.25rem; border-radius: 0.5rem; font-weight: 600; background: #fff; color: #475569; border: 1px solid #e2e8f0; cursor: pointer; transition: background 0.2s; }
+        .profile-modal .profile-modal-actions .btn-cancel:hover { background: #f1f5f9; }
+        </style>
+        <div class="p-6">
+            <h2 id="modal-edit-profile-title" class="profile-modal-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                تعديل الملف الشخصي
+            </h2>
+            <form action="{{ url_for('trainer_profile.trainer_profile_edit') }}" method="post" enctype="multipart/form-data" id="form-edit-profile">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="space-y-4">
+                    <div>
+                        <label for="edit-name" class="profile-modal-label">الاسم <span class="theme-input-error">*</span></label>
+                        <input type="text" id="edit-name" name="name" value="{{ profile.name }}" class="profile-modal-input" required minlength="2" maxlength="100" placeholder="الاسم الكامل">
+                    </div>
+                    <div>
+                        <label for="edit-email-display" class="profile-modal-label">البريد الإلكتروني</label>
+                        <input type="text" id="edit-email-display" value="{{ profile.email }}" class="profile-modal-input bg-slate-50 text-slate-500 cursor-not-allowed" readonly dir="ltr" aria-readonly="true">
+                        <p class="profile-modal-hint">لا يمكن تغيير البريد الإلكتروني.</p>
+                    </div>
+                    <div>
+                        <label for="edit-phone" class="profile-modal-label">رقم الهاتف</label>
+                        <input type="text" id="edit-phone" name="phone" value="{{ profile.phone }}" class="profile-modal-input" dir="ltr" pattern="[0-9]{8}" maxlength="8" placeholder="8 أرقام">
+                        <p class="profile-modal-hint">8 أرقام فقط (اختياري).</p>
+                    </div>
+                    <div>
+                        <label for="edit-photo" class="profile-modal-label">صورة شخصية جديدة</label>
+                        <input type="file" id="edit-photo" name="photo" accept=".jpg,.jpeg,.png" class="profile-modal-input text-sm py-2">
+                        <p class="profile-modal-hint">JPG أو PNG. اختياري — إن تركت الحقل فارغاً لن تتغير الصورة.</p>
+                    </div>
+                </div>
+                <div class="profile-modal-actions">
+                    <button type="submit" class="btn-save">حفظ التغييرات</button>
+                    <button type="button" class="btn-cancel" data-dismiss="modal-edit-profile">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.TRAINER_COURSES_CONFIG = {
+  checkRoomUrl: "{{ url_for('trainer_courses.trainer_courses_check_room') }}",
+  csrfToken: "{{ csrf_token }}",
+  rooms: {{ rooms | tojson }}
+};
+window.TRAINER_CALENDAR_CONFIG = {
+  eventsUrl: "{{ url_for('trainer_courses.trainer_api_events') }}",
+  moveUrlBase: "{{ url_for('trainer_courses.trainer_session_move', session_id=0) }}".replace("/0/move", ""),
+  csrfToken: "{{ csrf_token }}"
+};
+window.TRAINER_ATTENDANCE_CONFIG = {
+  coursesUrl: "{{ url_for('api_trainer_attendance_courses') }}",
+  sessionsUrl: "{{ url_for('api_trainer_attendance_sessions') }}",
+  traineesUrl: "{{ url_for('api_trainer_attendance_trainees') }}",
+  saveUrl: "{{ url_for('api_trainer_attendance_save') }}",
+  csrfToken: "{{ csrf_token }}"
+};
+</script>
+<script src="{{ url_for('static', filename='js/trainer_courses.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/ar.global.min.js"></script>
+<script src="{{ url_for('static', filename='js/trainer_attendance.js') }}"></script>
+<script src="{{ url_for('static', filename='js/trainer_calendar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/trainer_courses_cards.js') }}"></script>
+<script>
+(function () {
+    var panels = document.querySelectorAll('.trainer-panel');
+    var navLinks = document.querySelectorAll('.trainer-nav');
+    var sidebar = document.getElementById('sidebar');
+    var backdrop = document.getElementById('sidebar-backdrop');
+    var sidebarOpen = document.getElementById('sidebar-open');
+    var sidebarClose = document.getElementById('sidebar-close');
+    var modal = document.getElementById('modal-edit-profile');
+    var btnEdit = document.getElementById('btn-edit-profile');
+    var formEdit = document.getElementById('form-edit-profile');
+    var btnCancelCreate = document.querySelector('.btn-cancel-create');
+
+    function showSection(sectionId) {
+        panels.forEach(function (p) {
+            p.classList.add('hidden');
+            if (p.id === sectionId) p.classList.remove('hidden');
+        });
+        if (history.replaceState) history.replaceState(null, '', '#' + sectionId);
+        if (sectionId === 'section-calendar' && window.trainerCalendar) {
+            setTimeout(function () { window.trainerCalendar.updateSize(); }, 100);
+        }
+    }
+
+    // إتاحة الدالة للاستخدام من سكربتات أخرى (مثل كروت الدورات)
+    window.trainerShowSection = showSection;
+    window.addEventListener('hashchange', function () {
+        var h = window.location.hash.slice(1);
+        if (h && document.getElementById(h)) showSection(h);
+    });
+
+    function openSidebar() {
+        if (sidebar) sidebar.classList.remove('translate-x-full');
+        if (backdrop) {
+            backdrop.classList.remove('opacity-0', 'pointer-events-none');
+            backdrop.classList.add('opacity-100');
+        }
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeSidebar() {
+        if (sidebar) sidebar.classList.add('translate-x-full');
+        if (backdrop) {
+            backdrop.classList.remove('opacity-100');
+            backdrop.classList.add('opacity-0', 'pointer-events-none');
+        }
+        document.body.style.overflow = '';
+    }
+
+    navLinks.forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            var id = link.getAttribute('data-section');
+            if (id) {
+                e.preventDefault();
+                showSection(id);
+                closeSidebar();
+            }
+        });
+    });
+
+    if (sidebarOpen) sidebarOpen.addEventListener('click', openSidebar);
+    if (sidebarClose) sidebarClose.addEventListener('click', closeSidebar);
+    if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+    if (btnEdit && modal) {
+        btnEdit.addEventListener('click', function () { modal.classList.remove('hidden'); });
+    }
+    document.querySelectorAll('[data-dismiss="modal-edit-profile"]').forEach(function (el) {
+        el.addEventListener('click', function () { modal.classList.add('hidden'); });
+    });
+    if (formEdit) {
+        formEdit.addEventListener('submit', function (e) {
+            var phone = document.getElementById('edit-phone');
+            if (phone && phone.value && !/^\d{8}$/.test(phone.value)) {
+                e.preventDefault();
+                alert('رقم الهاتف يجب أن يكون 8 أرقام فقط.');
+                return false;
+            }
+        });
+    }
+    if (btnCancelCreate) {
+        btnCancelCreate.addEventListener('click', function () {
+            resetCourseForm();
+            showSection('section-my-courses');
+        });
+    }
+    
+    function resetCourseForm() {
+        var form = document.getElementById('form-create-course');
+        if (form) {
+            var baseUrl = form.getAttribute('data-base-url') || form.action.split('/edit/')[0].split('/create')[0] || '/trainer/courses';
+            form.action = baseUrl + '/create';
+            form.removeAttribute('data-course-id');
+            form.reset();
+            var sectionTitle = document.querySelector('#section-create-course h2');
+            if (sectionTitle) sectionTitle.textContent = 'إنشاء دورة جديدة';
+            var submitBtn = document.getElementById('btn-submit');
+            if (submitBtn) submitBtn.textContent = 'إنشاء الدورة';
+            var sessionsList = document.getElementById('sessions-list');
+            if (sessionsList) {
+                sessionsList.innerHTML = '';
+                if (typeof window.addSessionRow === 'function') {
+                    window.addSessionRow('', '', '', null);
+                }
+            }
+            var attachmentsList = document.getElementById('attachments-list');
+            if (attachmentsList && typeof window.addAttachmentRow === 'function') {
+                attachmentsList.innerHTML = '';
+                window.addAttachmentRow();
+            }
+        }
+    }
+    
+    // إعادة تعيين النموذج عند فتح قسم إنشاء دورة (وليس تعديل)
+    var originalShowSection = showSection;
+    showSection = function(sectionId) {
+        if (sectionId === 'section-create-course' && !window.location.hash.includes('edit=')) {
+            resetCourseForm();
+        }
+        originalShowSection(sectionId);
+    };
+
+    var hash = window.location.hash.slice(1);
+    var urlParams = new URLSearchParams(window.location.search);
+    var hasEdit = urlParams.get('edit');
+    if (hasEdit && document.getElementById('section-create-course')) {
+        showSection('section-create-course');
+        if (history.replaceState) history.replaceState(null, '', window.location.pathname + '?edit=' + hasEdit + '#section-create-course');
+    } else if (hash && document.getElementById(hash)) {
+        showSection(hash);
+    } else {
+        showSection('section-my-courses');
+    }
+
+    var roomIdSelect = document.getElementById('room_id');
+    var capacityInput = document.getElementById('capacity');
+    if (roomIdSelect && capacityInput) {
+        roomIdSelect.addEventListener('change', function() {
+            var selectedOption = this.options[this.selectedIndex];
+            var capacity = selectedOption.getAttribute('data-capacity');
+            if (capacity) {
+                capacityInput.value = capacity;
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

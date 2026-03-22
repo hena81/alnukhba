@@ -1,0 +1,44 @@
+{# FILE: templates/partials/_navbar.html #}
+{# MIGRATED: Reusable navbar. Design tokens (theme-btn-primary, theme-card). Optional theme toggle. #}
+{# Usage: {% include 'partials/_navbar.html' with context %} #}
+<header role="banner" class="theme-navbar fixed top-0 right-0 left-0 z-40 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-14 md:h-16">
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('landing') }}" class="theme-navbar-brand flex items-center gap-2 font-bold">
+          {% if config and config.get('LOGO_URL') %}
+            <img src="{{ config.LOGO_URL }}" alt="{{ config.get('SITE_NAME', 'الرئيسية') }}" class="h-9 w-auto object-contain" loading="eager">
+          {% else %}
+            <span class="text-lg">عالم النخبة</span>
+          {% endif %}
+        </a>
+        {% if show_theme_toggle|default(true) %}
+        <button type="button" id="theme-toggle" role="switch" aria-label="تفعيل الوضع الداكن" aria-checked="false" tabindex="0"
+                class="theme-toggle-btn p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 focus:ring-offset-[var(--card-bg)]">
+          <span aria-hidden="true" class="theme-icon-light hidden">🌙</span>
+          <span aria-hidden="true" class="theme-icon-dark inline">☀️</span>
+        </button>
+        {% endif %}
+      </div>
+      <nav class="flex items-center gap-2" aria-label="القائمة الرئيسية">
+        {% if current_user.is_authenticated %}
+          <span class="theme-navbar-muted text-sm hidden sm:inline">{{ current_user.name }}</span>
+          <a href="{% if current_user.role == 'admin' %}{{ url_for('admin_dashboard') }}{% elif current_user.role == 'trainer' %}{{ url_for('trainer_dashboard') }}{% else %}{{ url_for('trainee_dashboard') }}{% endif %}"
+             class="theme-btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm no-underline">
+            لوحة التحكم
+          </a>
+          <a href="{{ url_for('logout') }}" class="theme-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm no-underline">
+            خروج
+          </a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="theme-btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm no-underline">
+            دخول
+          </a>
+          <a href="{{ url_for('register_trainee') }}" class="theme-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm no-underline">
+            تسجيل متدرب
+          </a>
+        {% endif %}
+      </nav>
+    </div>
+  </div>
+</header>
